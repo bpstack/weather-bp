@@ -85,6 +85,7 @@ export default function RootLayout({
               {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
+            if (['localhost','127.0.0.1','[::1]'].indexOf(location.hostname) !== -1) window['ga-disable-${GA_ID}'] = true;
             gtag('js', new Date());
             gtag('config', '${GA_ID}');
           `}
