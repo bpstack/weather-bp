@@ -122,7 +122,7 @@ offline-first mediante Serwist. En producción: [weather.stackbp.es](https://wea
 
 ## Estado real del proyecto (verificado contra el árbol, 2026-08-04)
 
-- **Sí hay tests.** 19 archivos en `__tests__/` con 222 tests (Vitest 4 + Testing Library + jsdom),
+- **Sí hay tests.** 20 archivos en `__tests__/` con 226 tests (Vitest 4 + Testing Library + jsdom),
   y scripts `pnpm run test` / `pnpm run test:run` / `pnpm run test:coverage`. Deben pasar antes de commitear.
   Fixture compartido de `WeatherData` en `__tests__/fixtures/weather.ts`: úsalo en vez de
   construir objetos a mano. _(Este archivo afirmaba
@@ -295,7 +295,7 @@ pnpm run build         # producción (webpack, genera public/sw.js)
 | `pnpm run lint`          | ✅ 0 problemas                                         |
 | `pnpm run typecheck`     | ✅ 0 errores                                           |
 | `pnpm run format:check`  | ✅ 0 archivos pendientes                               |
-| `pnpm run test:run`      | ✅ 222 tests en 19 archivos (221 pasan + 1 `it.fails`) |
+| `pnpm run test:run`      | ✅ 226 tests en 20 archivos (225 pasan + 1 `it.fails`) |
 | `pnpm run test:coverage` | ✅ 48,3 % sentencias · 39,9 % ramas                    |
 | `pnpm run build`         | ✅ verde, 4 rutas estáticas + `/api/health`            |
 
@@ -363,3 +363,21 @@ con pnpm 9.15** (requieren 10.16 y 10.18). No los des por activos.
 ## Security
 
 **L1** — estimated on 2026-09-19: sin cuentas de usuario, sin datos personales almacenados, sin obligación externa.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
