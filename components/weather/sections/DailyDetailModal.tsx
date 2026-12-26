@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import {
   Droplets,
   Wind,
@@ -17,6 +16,7 @@ import {
   getWeatherInfo,
   parseLocalDate,
 } from "@/app/weather/services/weather-utils";
+import Sheet from "@/components/ui/Sheet";
 import { WeatherIcon } from "@/components/weather/icons/WeatherIcon";
 
 interface DailyDetailModalProps {
@@ -46,7 +46,6 @@ export default function DailyDetailModal({
   formatTemp,
   onClose,
 }: DailyDetailModalProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const daily = weather.daily;
   const date = daily.time[dayIndex]
     ? parseLocalDate(daily.time[dayIndex])
@@ -64,24 +63,6 @@ export default function DailyDetailModal({
 
   const sun = getSunTimes(weather, dayIndex);
   const windDeg = daily.wind_direction_10m_dominant[dayIndex];
-
-  useEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    el.style.transform = "translateY(100%)";
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        el.style.transform = "";
-        el.classList.add("wx-sheet");
-      }, 16);
-    });
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   const details = [
     {
@@ -160,99 +141,85 @@ export default function DailyDetailModal({
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center"
-      onClick={onClose}
+    <Sheet
+      label={`${dayStr}, ${dateStr}`}
+      onClose={onClose}
+      panelClassName="max-w-lg rounded-t-[28px] sm:rounded-[22px] max-h-[90vh] sm:max-h-[80vh]"
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm cursor-default"
-        role="button"
-        tabIndex={-1}
-        aria-label="Cerrar modal"
-      />
+      {/* Grabber — solo móvil */}
+      <div className="sm:hidden flex justify-center pt-3 pb-1 flex-shrink-0">
+        <div className="w-[38px] h-[5px] rounded-full bg-layer-3" />
+      </div>
 
-      {/* Panel */}
-      <div
-        ref={panelRef}
-        className="relative bg-layer-1 w-full max-w-lg mx-auto rounded-t-[28px] sm:rounded-[22px] flex flex-col shadow-2xl max-h-[90vh] sm:max-h-[80vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Grabber — solo móvil */}
-        <div className="sm:hidden flex justify-center pt-3 pb-1 flex-shrink-0">
-          <div className="w-[38px] h-[5px] rounded-full bg-layer-3" />
+      {/* Fixed header */}
+      <div className="flex items-center justify-between px-6 py-3 border-b border-border-subtle flex-shrink-0">
+        <div>
+          <p className="text-lg font-semibold text-text-primary capitalize">
+            {dayStr}
+          </p>
+          <p className="text-sm text-text-tertiary">
+            {dateStr} · {weatherInfo.text}
+          </p>
         </div>
+        <button
+          onClick={onClose}
+          className="p-2 rounded-full hover:bg-layer-2 transition-colors"
+          aria-label="Cerrar"
+        >
+          <X className="w-5 h-5 text-text-tertiary" />
+        </button>
+      </div>
 
-        {/* Fixed header */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-border-subtle flex-shrink-0">
-          <div>
-            <p className="text-lg font-semibold text-text-primary capitalize">
-              {dayStr}
+      {/* Scrollable body */}
+      <div className="flex-1 overflow-y-auto px-6 pb-6">
+        {/* Hero */}
+        <div className="flex flex-col items-center py-5 gap-2">
+          <WeatherIcon code={weatherCode ?? undefined} size={84} />
+          <div className="flex items-baseline gap-2">
+            <p
+              className="font-extralight text-text-primary"
+              style={{
+                fontSize: 52,
+                letterSpacing: "-0.03em",
+                lineHeight: 1,
+              }}
+            >
+              {formatTemp(daily.temperature_2m_max[dayIndex])}°
             </p>
-            <p className="text-sm text-text-tertiary">
-              {dateStr} · {weatherInfo.text}
+            <p className="text-xl text-text-tertiary">
+              / {formatTemp(daily.temperature_2m_min[dayIndex])}°
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-layer-2 transition-colors"
-            aria-label="Cerrar"
-          >
-            <X className="w-5 h-5 text-text-tertiary" />
-          </button>
+          <p className="text-sm text-text-secondary">{weatherInfo.text}</p>
         </div>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-6 pb-6">
-          {/* Hero */}
-          <div className="flex flex-col items-center py-5 gap-2">
-            <WeatherIcon code={weatherCode ?? undefined} size={84} />
-            <div className="flex items-baseline gap-2">
-              <p
-                className="font-extralight text-text-primary"
-                style={{
-                  fontSize: 52,
-                  letterSpacing: "-0.03em",
-                  lineHeight: 1,
-                }}
+        {/* Details grid */}
+        <div className="grid grid-cols-2 gap-3">
+          {details.map((d) => {
+            const Icon = d.icon;
+            return (
+              <div
+                key={d.label}
+                className="glass-card p-3 flex items-center gap-3"
+                style={{ borderRadius: 16 }}
               >
-                {formatTemp(daily.temperature_2m_max[dayIndex])}°
-              </p>
-              <p className="text-xl text-text-tertiary">
-                / {formatTemp(daily.temperature_2m_min[dayIndex])}°
-              </p>
-            </div>
-            <p className="text-sm text-text-secondary">{weatherInfo.text}</p>
-          </div>
-
-          {/* Details grid */}
-          <div className="grid grid-cols-2 gap-3">
-            {details.map((d) => {
-              const Icon = d.icon;
-              return (
-                <div
-                  key={d.label}
-                  className="glass-card p-3 flex items-center gap-3"
-                  style={{ borderRadius: 16 }}
-                >
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${d.colorClass}`} />
-                  <div className="min-w-0">
-                    <p className="text-xs text-text-tertiary">{d.label}</p>
-                    <p className="text-[15px] font-medium text-text-primary">
-                      {d.value}
-                      {d.sub && (
-                        <span className="text-xs text-text-tertiary ml-1">
-                          {d.sub}
-                        </span>
-                      )}
-                    </p>
-                  </div>
+                <Icon className={`w-4 h-4 flex-shrink-0 ${d.colorClass}`} />
+                <div className="min-w-0">
+                  <p className="text-xs text-text-tertiary">{d.label}</p>
+                  <p className="text-[15px] font-medium text-text-primary">
+                    {d.value}
+                    {d.sub && (
+                      <span className="text-xs text-text-tertiary ml-1">
+                        {d.sub}
+                      </span>
+                    )}
+                  </p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

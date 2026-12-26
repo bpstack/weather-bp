@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { track } from "@vercel/analytics";
+import Sheet from "@/components/ui/Sheet";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -167,97 +168,94 @@ export default function InstallPrompt() {
 
       {/* iOS instructions modal */}
       {showIOSInstructions && (
-        <div
-          className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
-          onClick={handleCloseIOSModal}
+        <Sheet
+          label="Instalar Weather BP"
+          onClose={handleCloseIOSModal}
+          className="items-end sm:items-center p-4"
+          panelClassName="rounded-2xl max-w-sm p-6 self-end sm:self-center"
         >
-          <div
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-sm w-full p-6 animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                Instalar Weather BP
-              </h3>
-              <button
-                onClick={handleCloseIOSModal}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none"
-                aria-label="Cerrar"
-              >
-                ✕
-              </button>
-            </div>
-
-            {!isSafari ? (
-              <div className="text-sm text-gray-600 dark:text-gray-400 space-y-3">
-                <p className="font-medium text-amber-600 dark:text-amber-400">
-                  Para instalar esta app necesitas usar Safari.
-                </p>
-                <p>
-                  Abre esta misma URL en Safari y sigue las instrucciones de
-                  instalación.
-                </p>
-              </div>
-            ) : (
-              <>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                  Para instalar esta app en tu dispositivo:
-                </p>
-
-                <ol className="space-y-4 text-sm text-gray-700 dark:text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
-                      1
-                    </span>
-                    <span className="pt-0.5">
-                      Pulsa el botón{" "}
-                      <strong className="text-[#007AFF]">Compartir</strong>{" "}
-                      <svg
-                        className="inline w-4 h-4 text-[#007AFF]"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                        />
-                      </svg>{" "}
-                      en la barra de Safari
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
-                      2
-                    </span>
-                    <span className="pt-0.5">
-                      Desplázate y toca{" "}
-                      <strong>&quot;Añadir a pantalla de inicio&quot;</strong>
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
-                      3
-                    </span>
-                    <span className="pt-0.5">
-                      Pulsa <strong>&quot;Añadir&quot;</strong> arriba a la
-                      derecha
-                    </span>
-                  </li>
-                </ol>
-              </>
-            )}
-
+          <div className="flex justify-between items-start mb-4">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Instalar Weather BP
+            </h3>
             <button
               onClick={handleCloseIOSModal}
-              className="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition-colors"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none"
+              aria-label="Cerrar"
             >
-              Entendido
+              ✕
             </button>
           </div>
-        </div>
+
+          {!isSafari ? (
+            <div className="text-sm text-gray-600 dark:text-gray-400 space-y-3">
+              <p className="font-medium text-amber-600 dark:text-amber-400">
+                Para instalar esta app necesitas usar Safari.
+              </p>
+              <p>
+                Abre esta misma URL en Safari y sigue las instrucciones de
+                instalación.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                Para instalar esta app en tu dispositivo:
+              </p>
+
+              <ol className="space-y-4 text-sm text-gray-700 dark:text-gray-300">
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
+                    1
+                  </span>
+                  <span className="pt-0.5">
+                    Pulsa el botón{" "}
+                    <strong className="text-[#007AFF]">Compartir</strong>{" "}
+                    <svg
+                      className="inline w-4 h-4 text-[#007AFF]"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                      />
+                    </svg>{" "}
+                    en la barra de Safari
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
+                    2
+                  </span>
+                  <span className="pt-0.5">
+                    Desplázate y toca{" "}
+                    <strong>&quot;Añadir a pantalla de inicio&quot;</strong>
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-xs font-semibold">
+                    3
+                  </span>
+                  <span className="pt-0.5">
+                    Pulsa <strong>&quot;Añadir&quot;</strong> arriba a la
+                    derecha
+                  </span>
+                </li>
+              </ol>
+            </>
+          )}
+
+          <button
+            onClick={handleCloseIOSModal}
+            className="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition-colors"
+          >
+            Entendido
+          </button>
+        </Sheet>
       )}
     </>
   );

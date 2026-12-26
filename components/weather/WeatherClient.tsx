@@ -52,6 +52,7 @@ export default function WeatherClient() {
     setSelectedContinent,
     filteredCities,
     searchLoading,
+    searchFailed,
     resetSearch,
     continents,
   } = useCitySearch();
@@ -99,6 +100,7 @@ export default function WeatherClient() {
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}
       searchLoading={searchLoading}
+      searchFailed={searchFailed}
       continents={continents}
       selectedContinent={selectedContinent}
       setSelectedContinent={setSelectedContinent}
@@ -110,9 +112,10 @@ export default function WeatherClient() {
   if (isInitializing) {
     return (
       <div className="min-h-screen bg-background p-4 pt-16">
-        <div className="max-w-4xl mx-auto">
+        <HeaderBar status="loading" />
+        <main className="max-w-4xl mx-auto">
           <InitialSkeleton />
-        </div>
+        </main>
       </div>
     );
   }
@@ -120,9 +123,8 @@ export default function WeatherClient() {
   if (!selectedCity) {
     return (
       <div className="min-h-screen bg-background p-4 pt-20">
-        <div className="max-w-4xl mx-auto">
-          <HeaderBar status="loading" />
-
+        <HeaderBar status="loading" />
+        <main className="max-w-4xl mx-auto">
           <div className="py-16 text-center">
             <icons.MapPin className="w-12 h-12 mx-auto mb-6 text-text-tertiary" />
             <h2 className="text-2xl font-light text-text-primary mb-3">
@@ -167,7 +169,7 @@ export default function WeatherClient() {
           </div>
 
           <FooterInfo />
-        </div>
+        </main>
         {cityModal}
       </div>
     );
@@ -181,9 +183,8 @@ export default function WeatherClient() {
         transition: "background 0.5s ease",
       }}
     >
-      <div className="max-w-4xl lg:max-w-6xl mx-auto">
-        <HeaderBar status={!weather ? "loading" : isStale ? "stale" : "live"} />
-
+      <HeaderBar status={!weather ? "loading" : isStale ? "stale" : "live"} />
+      <main className="max-w-4xl lg:max-w-6xl mx-auto">
         <CitySelector
           selectedCity={selectedCity}
           setShowCitySelector={setShowCitySelector}
@@ -249,7 +250,7 @@ export default function WeatherClient() {
         )}
 
         <FooterInfo />
-      </div>
+      </main>
       {cityModal}
     </div>
   );

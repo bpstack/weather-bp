@@ -28,6 +28,10 @@ module.exports = {
         live: "var(--color-live)",
         "accent-soft": "var(--color-accent-soft)",
       },
+      // Text needs more contrast than the fills of the same name.
+      textColor: {
+        accent: "var(--color-accent-text)",
+      },
       keyframes: {
         "slide-up": {
           "0%": { transform: "translateY(100%)", opacity: "0" },

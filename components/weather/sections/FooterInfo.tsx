@@ -54,7 +54,7 @@ export default function FooterInfo() {
                 ☕
               </span>
             </span>
-            <span className="text-xs text-text-tertiary/60 group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors duration-300">
+            <span className="text-xs text-text-tertiary group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors duration-300">
               ¿Te ha servido? Apóyalo con un café
             </span>
             <span className="text-xs text-amber-500 dark:text-amber-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 ease-out">

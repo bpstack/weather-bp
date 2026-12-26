@@ -54,7 +54,11 @@ export function useCitySearch() {
     };
   }, [searchQuery]);
 
-  const { data: searchResults = [], isLoading: fetching } = useSWR(
+  const {
+    data: searchResults = [],
+    isLoading: fetching,
+    error,
+  } = useSWR(
     debouncedQuery.length >= 3 ? ["geocode", debouncedQuery] : null,
     () => geocodingFetcher(debouncedQuery),
     { revalidateOnFocus: false, dedupingInterval: 1000 },
@@ -66,6 +70,10 @@ export function useCitySearch() {
   const debouncePending =
     searchQuery.length >= 3 && debouncedQuery !== searchQuery;
   const searchLoading = fetching || debouncePending;
+
+  // A failed request is not an empty result.
+  const searchFailed =
+    searchQuery.length >= 3 && !searchLoading && Boolean(error);
 
   const filteredCities = useMemo(() => {
     const base = searchQuery.length >= 3 ? searchResults : popularCities;
@@ -87,6 +95,7 @@ export function useCitySearch() {
     setSelectedContinent,
     filteredCities,
     searchLoading,
+    searchFailed,
     resetSearch,
     continents: CONTINENTS,
   };

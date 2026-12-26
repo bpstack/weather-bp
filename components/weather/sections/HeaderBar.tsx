@@ -12,7 +12,7 @@ interface HeaderProps {
 const STATUS = {
   loading: { label: "···", color: "var(--color-live)" },
   live: { label: "Live", color: "var(--color-live)" },
-  stale: { label: "Antiguo", color: "var(--color-sun)" },
+  stale: { label: "Antiguo", color: "var(--color-sun-text)" },
 };
 
 function HeaderBar({ status }: HeaderProps) {
@@ -39,9 +39,17 @@ function HeaderBar({ status }: HeaderProps) {
           {/* Center: title + live badge */}
           <div className="flex items-center gap-2 self-center">
             <h1 className="font-semibold text-text-primary text-xs sm:text-sm whitespace-nowrap">
-              <span className="sm:hidden wx-icon">☁️</span>
+              <span className="sm:hidden">
+                <span className="wx-icon" aria-hidden="true">
+                  ☁️
+                </span>
+                <span className="sr-only">Weather App</span>
+              </span>
               <span className="hidden sm:inline">
-                <span className="wx-icon">☁️</span> Weather App
+                <span className="wx-icon" aria-hidden="true">
+                  ☁️
+                </span>{" "}
+                Weather App
               </span>
             </h1>
             <span

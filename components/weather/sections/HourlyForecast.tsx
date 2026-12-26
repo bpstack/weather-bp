@@ -108,12 +108,12 @@ export default function HourlyForecast({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <h3
+          <h2
             className="font-semibold text-text-tertiary uppercase"
             style={{ fontSize: 11.5, letterSpacing: "0.09em" }}
           >
             Próximas 24 horas
-          </h3>
+          </h2>
           {timeDiff && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-layer-2 text-text-tertiary text-[10px]">
               <Globe className="w-3 h-3" />

@@ -270,4 +270,17 @@ describe("useCitySearch", () => {
 
     expect(clearSpy).toHaveBeenCalled();
   });
+
+  it("tells a failed search apart from one with no results", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+    const failed = renderHook(() => useCitySearch(), { wrapper });
+    await typeQuery(failed.result.current.setSearchQuery, "Madrid");
+    await waitFor(() => expect(failed.result.current.searchFailed).toBe(true));
+
+    stubGeocoding([]);
+    const empty = renderHook(() => useCitySearch(), { wrapper });
+    await typeQuery(empty.result.current.setSearchQuery, "Xyzzy");
+    await waitFor(() => expect(empty.result.current.searchLoading).toBe(false));
+    expect(empty.result.current.searchFailed).toBe(false);
+  });
 });

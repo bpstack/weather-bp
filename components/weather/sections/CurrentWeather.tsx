@@ -65,6 +65,10 @@ export default function CurrentWeather({
                 <button
                   key={u}
                   onClick={() => setTempUnit(u)}
+                  aria-pressed={tempUnit === u}
+                  aria-label={
+                    u === "C" ? "Grados Celsius" : "Grados Fahrenheit"
+                  }
                   className={`w-[34px] h-[34px] rounded-full text-sm font-medium transition-all ${
                     tempUnit === u
                       ? "bg-accent text-white"

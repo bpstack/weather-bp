@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import Forecast from "@/components/weather/sections/Forecast";
 import { makeWeather } from "./fixtures/weather";
 
@@ -72,5 +72,16 @@ describe("Forecast", () => {
     expect(screen.getByText("2 nov")).toBeInTheDocument();
     expect(screen.getByText("3 nov")).toBeInTheDocument();
     expect(screen.getByText("mar")).toBeInTheDocument(); // 3 Nov 2026 is a Tuesday
+  });
+
+  it("opens a day's detail from a real button, reachable by keyboard", () => {
+    renderForecast();
+    const row = screen.getByRole("button", {
+      name: "Hoy 14 de noviembre: Despejado, mínima 13°, máxima 21°",
+    });
+    fireEvent.click(row);
+    expect(
+      screen.getByRole("dialog", { name: "sábado, 14 de noviembre" }),
+    ).toBeInTheDocument();
   });
 });

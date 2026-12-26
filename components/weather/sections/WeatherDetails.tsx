@@ -121,12 +121,12 @@ export default function WeatherDetails({ weather, airQuality }: Props) {
 
   return (
     <div className="py-6 border-t border-[rgba(0,0,0,0.06)] dark:border-[rgba(255,255,255,0.06)]">
-      <h3
+      <h2
         className="font-semibold text-text-tertiary uppercase mb-4"
         style={{ fontSize: 11.5, letterSpacing: "0.09em" }}
       >
         Detalles
-      </h3>
+      </h2>
 
       {/* From sm, as many 160px+ columns as fit: 5 in a full-width row, 3 in
           the desktop side column, never so narrow that labels overflow. */}

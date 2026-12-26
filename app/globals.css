@@ -3,12 +3,14 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
+  /* Text colours keep 4.5:1 (WCAG AA) on every weather background. */
   /* Light mode - Minimalist palette with blue accent */
   --color-background: #fafafa;
   --color-foreground: #18181b;
   --color-text-primary: #18181b;
-  --color-text-secondary: #71717a;
-  --color-text-tertiary: #a1a1aa;
+  --color-text-secondary: #46464e;
+  --color-text-tertiary: #56565f;
   --color-layer-1: #ffffff;
   --color-layer-2: #f4f4f5;
   --color-layer-3: #e4e4e7;
@@ -19,19 +21,22 @@
   --color-accent-border: rgba(9, 105, 218, 0.3);
   --color-canvas-subtle: #fafafa;
   --color-accent-rgb: 9, 105, 218;
-  --color-rain: #2f7fd6;
+  --color-rain: #1a5ba6;
   --color-sun: #e8930c;
-  --color-live: #16a34a;
+  --color-sun-text: #8f4a00;
+  --color-accent-text: #0757b5;
+  --color-live: #116530;
   --color-accent-soft: rgba(9, 105, 218, 0.12);
 }
 
 .dark {
+  color-scheme: dark;
   /* Dark mode - Minimalist palette with muted green accent */
   --color-background: #09090b;
   --color-foreground: #fafafa;
   --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-tertiary: #71717a;
+  --color-text-secondary: #b8b8c0;
+  --color-text-tertiary: #a0a0aa;
   --color-layer-1: #18181b;
   --color-layer-2: #27272a;
   --color-layer-3: #3f3f46;
@@ -44,6 +49,8 @@
   --color-accent-rgb: 74, 222, 128;
   --color-rain: #5fa8e8;
   --color-sun: #f5b73a;
+  --color-sun-text: #f5b73a;
+  --color-accent-text: #4cc264;
   --color-live: #4ade80;
   --color-accent-soft: rgba(46, 160, 67, 0.18);
 }
@@ -380,6 +387,17 @@
     .wx-flake {
       animation: none !important;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  /* The page behind an open modal does not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   /* ── Bottom-sheet modal ──────────────────────────────────── */
