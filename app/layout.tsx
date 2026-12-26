@@ -8,6 +8,7 @@ import UpdateNotification from "./components/UpdateNotification";
 import InstallPrompt from "./components/InstallPrompt";
 import ErrorMonitor from "./components/ErrorMonitor";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
+import { SITE_URL } from "./site";
 import "./globals.css";
 
 // Google Analytics measurement ID. Not a secret — it ships to every browser —
@@ -22,9 +23,24 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const DESCRIPTION =
+  "Previsión por horas y a 16 días, alertas de lluvia y calidad del aire para cualquier ciudad. Gratis, sin cuenta y también sin conexión.";
+
 export const metadata: Metadata = {
-  title: "Weather BP",
-  description: "Aplicación del tiempo con Open-Meteo",
+  metadataBase: new URL(SITE_URL),
+  title: "Weather BP — El tiempo por horas y a 16 días",
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "es_ES",
+    siteName: "Weather BP",
+    title: "Weather BP — El tiempo por horas y a 16 días",
+    description: DESCRIPTION,
+    url: "/",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image" },
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -44,8 +60,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
 };
 
 export default function RootLayout({

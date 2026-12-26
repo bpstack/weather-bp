@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Sin conexión — Weather BP",
+  robots: { index: false },
   description: "No hay conexión en este momento.",
 };
 
