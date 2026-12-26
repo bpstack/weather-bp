@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Navigation, Loader2 } from "lucide-react";
+import { MapPin, Navigation, Loader2, Star } from "lucide-react";
 import { GeocodingCity } from "@/app/weather/services/city-utils";
 
 interface Props {
@@ -9,6 +9,8 @@ interface Props {
   onLocate: () => void;
   isLocating: boolean;
   locationError: string | null;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
 }
 
 export default function CitySelector({
@@ -17,6 +19,8 @@ export default function CitySelector({
   onLocate,
   isLocating,
   locationError,
+  isFavorite,
+  onToggleFavorite,
 }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between py-4">
@@ -38,7 +42,19 @@ export default function CitySelector({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+        <button
+          type="button"
+          onClick={onToggleFavorite}
+          aria-pressed={isFavorite}
+          className="p-2.5 rounded-full text-text-tertiary hover:text-text-primary hover:bg-layer-2"
+          aria-label="Ciudad favorita"
+          title={isFavorite ? "Quitar de favoritas" : "Añadir a favoritas"}
+        >
+          <Star
+            className={`w-5 h-5 ${isFavorite ? "text-sun fill-current" : ""}`}
+          />
+        </button>
         <button
           onClick={onLocate}
           disabled={isLocating}

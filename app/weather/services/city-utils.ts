@@ -318,6 +318,27 @@ export function haversineKm(
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+/** Checks a city read back from storage: old or edited data must not crash. */
+export function isStoredCity(value: unknown): value is GeocodingCity {
+  const city = value as GeocodingCity | null;
+  return (
+    typeof city?.name === "string" &&
+    Number.isFinite(city.latitude) &&
+    Number.isFinite(city.longitude)
+  );
+}
+
+/**
+ * Whether two entries are the same city. Ids do not tell: a GPS fix gets a new
+ * one each time, and its position is the device's, not the city centre's.
+ */
+export function isSameCity(a: GeocodingCity, b: GeocodingCity): boolean {
+  return (
+    a.name === b.name &&
+    haversineKm(a.latitude, a.longitude, b.latitude, b.longitude) < 25
+  );
+}
+
 /**
  * Moves shorter than this keep the current city: it respects Nominatim's usage
  * limits and avoids churn from position jitter.

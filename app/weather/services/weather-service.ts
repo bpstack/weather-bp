@@ -113,3 +113,27 @@ export async function fetchWeather({
     country,
   };
 }
+
+const currentTemperatureSchema = z.object({
+  current: z.object({ temperature_2m: z.number().nullable() }),
+});
+
+/** Current °C for several places in one request, in the order given. */
+export async function fetchCurrentTemperatures(
+  places: { latitude: number; longitude: number }[],
+): Promise<(number | null)[]> {
+  const list = (key: "latitude" | "longitude") =>
+    places.map((place) => roundCoord(place[key])).join(",");
+  const res = await fetch(
+    `${BASE_URL}?latitude=${list("latitude")}&longitude=${list("longitude")}&current=temperature_2m`,
+    { signal: AbortSignal.timeout(10_000) },
+  );
+  if (!res.ok) throw new Error("No se pudieron obtener las temperaturas");
+  // One place comes back as an object, several as an array.
+  const json = await res.json();
+  return z
+    .array(currentTemperatureSchema)
+    .length(places.length)
+    .parse(Array.isArray(json) ? json : [json])
+    .map((entry) => entry.current.temperature_2m);
+}

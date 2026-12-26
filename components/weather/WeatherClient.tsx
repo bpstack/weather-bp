@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { track } from "@vercel/analytics";
-import { GeocodingCity } from "@/app/weather/services/city-utils";
+import { GeocodingCity, isSameCity } from "@/app/weather/services/city-utils";
 import {
   getDataAgeMinutes,
   icons,
@@ -14,6 +14,7 @@ import { useTheme } from "@/components/ui/ThemeToggle";
 import { useWeatherLocation } from "@/hooks/useWeatherLocation";
 import { useCitySearch } from "@/hooks/useCitySearch";
 import { useTempUnit } from "@/hooks/useTempUnit";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useAirQuality } from "@/hooks/useAirQuality";
 import { useNow } from "@/hooks/useNow";
 import { useWeatherData } from "@/hooks/useWeatherData";
@@ -27,6 +28,7 @@ import FooterInfo from "./sections/FooterInfo";
 import CityModal from "./sections/CityModal";
 import WeatherAlerts from "./sections/WeatherAlerts";
 import DataStatus from "./sections/DataStatus";
+import FavoriteCities from "./sections/FavoriteCities";
 import { WeatherSkeleton, InitialSkeleton } from "./Skeletons";
 
 // The forecast refreshes every 15 minutes and its "current" slot is itself up
@@ -59,6 +61,7 @@ export default function WeatherClient() {
 
   const { tempUnit, setTempUnit, formatTemp } = useTempUnit();
   const airQuality = useAirQuality(selectedCity);
+  const { favorites, toggleFavorite } = useFavorites();
   const [forecastDays, setForecastDays] = useState<7 | 16>(7);
   const theme = useTheme();
 
@@ -191,6 +194,15 @@ export default function WeatherClient() {
           onLocate={requestGeolocation}
           isLocating={isLocating}
           locationError={locationError}
+          isFavorite={favorites.some((f) => isSameCity(f.city, selectedCity))}
+          onToggleFavorite={() => toggleFavorite(selectedCity)}
+        />
+
+        <FavoriteCities
+          favorites={favorites}
+          selectedCity={selectedCity}
+          onSelect={handleCitySelect}
+          formatTemp={formatTemp}
         />
 
         {isLoading && <WeatherSkeleton />}

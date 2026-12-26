@@ -6,6 +6,7 @@ import {
   getUserLocation,
   reverseGeocode,
   haversineKm,
+  isStoredCity,
   MIN_MOVE_KM,
 } from "@/app/weather/services/city-utils";
 
@@ -20,11 +21,7 @@ function readCity(key: string): GeocodingCity | null {
   if (!stored) return null;
   try {
     const city = JSON.parse(stored);
-    return Number.isFinite(city?.latitude) &&
-      Number.isFinite(city?.longitude) &&
-      typeof city.name === "string"
-      ? city
-      : null;
+    return isStoredCity(city) ? city : null;
   } catch {
     return null;
   }
