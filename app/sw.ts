@@ -3,7 +3,6 @@ import {
   Serwist,
   CacheFirst,
   NetworkFirst,
-  StaleWhileRevalidate,
   CacheableResponsePlugin,
   ExpirationPlugin,
 } from "serwist";
@@ -40,18 +39,22 @@ const serwist = new Serwist({
     ],
   },
   runtimeCaching: [
-    // API del clima - StaleWhileRevalidate con 30 minutos
+    // APIs del tiempo - NetworkFirst: lo cacheado solo se sirve sin red (o si
+    // tarda demasiado) y la interfaz avisa de su antigüedad.
     {
-      matcher: ({ url }) => url.hostname === "api.open-meteo.com",
-      handler: new StaleWhileRevalidate({
+      matcher: ({ url }) =>
+        url.hostname === "api.open-meteo.com" ||
+        url.hostname === "air-quality-api.open-meteo.com",
+      handler: new NetworkFirst({
         cacheName: "weather-bp-v1-api",
+        networkTimeoutSeconds: 5,
         plugins: [
           new CacheableResponsePlugin({
-            statuses: [0, 200],
+            statuses: [200],
           }),
           new ExpirationPlugin({
             maxEntries: 50,
-            maxAgeSeconds: 30 * 60, // 30 minutos
+            maxAgeSeconds: 24 * 60 * 60, // 24 horas
             purgeOnQuotaError: true,
           }),
         ],

@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import useSWR from "swr";
 import { track } from "@vercel/analytics";
-import { fetchWeather } from "@/app/weather/services/weather-service";
 import { GeocodingCity } from "@/app/weather/services/city-utils";
 import {
+  getDataAgeMinutes,
   icons,
   isNightTime,
   getWeatherBackground,
@@ -16,6 +15,8 @@ import { useWeatherLocation } from "@/hooks/useWeatherLocation";
 import { useCitySearch } from "@/hooks/useCitySearch";
 import { useTempUnit } from "@/hooks/useTempUnit";
 import { useAirQuality } from "@/hooks/useAirQuality";
+import { useNow } from "@/hooks/useNow";
+import { useWeatherData } from "@/hooks/useWeatherData";
 import CurrentWeather from "./sections/CurrentWeather";
 import WeatherDetails from "./sections/WeatherDetails";
 import Forecast from "./sections/Forecast";
@@ -25,16 +26,12 @@ import HeaderBar from "./sections/HeaderBar";
 import FooterInfo from "./sections/FooterInfo";
 import CityModal from "./sections/CityModal";
 import WeatherAlerts from "./sections/WeatherAlerts";
+import DataStatus from "./sections/DataStatus";
 import { WeatherSkeleton, InitialSkeleton } from "./Skeletons";
 
-const fetcher = (_key: string, city: GeocodingCity, days: 7 | 16) =>
-  fetchWeather({
-    latitude: city.latitude,
-    longitude: city.longitude,
-    cityName: city.name,
-    country: city.country,
-    days,
-  });
+// The forecast refreshes every 15 minutes and its "current" slot is itself up
+// to 15 minutes old, so anything past this means refreshes are failing.
+const STALE_AFTER_MIN = 45;
 
 export default function WeatherClient() {
   const {
@@ -64,23 +61,11 @@ export default function WeatherClient() {
   const [forecastDays, setForecastDays] = useState<7 | 16>(7);
   const theme = useTheme();
 
-  const {
-    data: weather,
-    isLoading,
-    error,
-  } = useSWR(
-    selectedCity ? ["weather", selectedCity.id, forecastDays] : null,
-    () =>
-      selectedCity ? fetcher("weather", selectedCity, forecastDays) : null,
-    {
-      revalidateOnFocus: false,
-      onErrorRetry: (err, _key, _config, revalidate, { retryCount }) => {
-        if (err.name === "TimeoutError" || err.name === "AbortError") return;
-        if (retryCount >= 2) return;
-        setTimeout(() => revalidate({ retryCount }), 5_000);
-      },
-    },
-  );
+  const { weather, error, isLoading, isRefreshing, refresh } =
+    useWeatherData(selectedCity);
+  const now = useNow();
+  const ageMinutes = weather ? getDataAgeMinutes(weather, now) : 0;
+  const isStale = Boolean(error) || ageMinutes > STALE_AFTER_MIN;
 
   const handleCitySelect = useCallback(
     (city: GeocodingCity) => {
@@ -136,7 +121,7 @@ export default function WeatherClient() {
     return (
       <div className="min-h-screen bg-background p-4 pt-20">
         <div className="max-w-4xl mx-auto">
-          <HeaderBar weather={null} />
+          <HeaderBar status="loading" />
 
           <div className="py-16 text-center">
             <icons.MapPin className="w-12 h-12 mx-auto mb-6 text-text-tertiary" />
@@ -197,7 +182,7 @@ export default function WeatherClient() {
       }}
     >
       <div className="max-w-4xl lg:max-w-6xl mx-auto">
-        <HeaderBar weather={weather} />
+        <HeaderBar status={!weather ? "loading" : isStale ? "stale" : "live"} />
 
         <CitySelector
           selectedCity={selectedCity}
@@ -209,13 +194,15 @@ export default function WeatherClient() {
 
         {isLoading && <WeatherSkeleton />}
 
-        {error && (
-          <div className="py-8 text-center text-red-600 dark:text-red-400">
-            No se pudieron obtener los datos del tiempo
-          </div>
+        {!isLoading && isStale && (
+          <DataStatus
+            ageMinutes={weather ? ageMinutes : null}
+            onRetry={refresh}
+            isRetrying={isRefreshing}
+          />
         )}
 
-        {weather && !isLoading && !error && (
+        {weather && (
           <>
             <WeatherAlerts weather={weather} tempUnit={tempUnit} />
 
@@ -244,10 +231,7 @@ export default function WeatherClient() {
                 {/* -mt-6 cancels the section's top padding so its heading
                     lines up with the top of the current-conditions card. */}
                 <div className="order-2 lg:-mt-6">
-                  <HourlyForecast
-                    weather={weather}
-                    formatTemp={formatTemp}
-                  />
+                  <HourlyForecast weather={weather} formatTemp={formatTemp} />
                 </div>
                 {weather.daily && (
                   <div className="order-4">

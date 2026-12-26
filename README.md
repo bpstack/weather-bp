@@ -37,10 +37,10 @@ else's property.
 
 ## What it does
 
-- **Real weather data** from Open-Meteo with 5-minute revalidation, null handling, and type-safe responses via Zod.
-- **Location model**: on first visit (no city saved) it geolocates via browser geolocation + reverse geocoding (Nominatim). A **manually chosen** city is persisted to localStorage and wins on reload; GPS results are never persisted (recomputed each visit). The geolocation button re-detects your current location on demand.
+- **Real weather data** from Open-Meteo, validated with Zod. Missing readings stay missing: they show as a dash, never as 0.
+- **Location model**: on first visit it geolocates via browser geolocation + reverse geocoding (Nominatim). The last located city is kept in localStorage, shown at once on the next visit and refreshed in the background. A **manually chosen** city wins on reload and never triggers the location permission. Forecast requests carry coordinates rounded to ~1 km.
 - **City search** via Open-Meteo's geocoding endpoint with debounce and continent filtering.
-- **Client data fetching** via SWR with no focus revalidation waste; reconnect + hourly refresh enabled.
+- **Client data fetching** via SWR: refreshes every 15 minutes, on focus and on reconnect. If a refresh fails the last forecast stays on screen with its age and a retry button.
 - **Unit toggles**: Celsius/Fahrenheit, 7-day/16-day forecasts.
 - **Weather alerts** for rain and heat thresholds.
 - **Hourly carousel** showing 24h forecast with temps and precipitation.
@@ -57,7 +57,7 @@ Serwist powers this with Workbox under the hood:
 - **Install prompts**: Floating button on Android/desktop; iOS gets a step-by-step modal for "Add to Home Screen."
 - **Auto-updates**: SW checks hourly for new versions. Toast notification appears bottom-right with "Actualizar" button for smooth reload.
 - **Cache strategies**:
-  - Weather API: StaleWhileRevalidate (30min TTL) — fast cached responses, background revalidation.
+  - Weather and air quality APIs: NetworkFirst (5 s timeout, 24 h cache) — fresh data when online, the last forecast when not.
   - HTML: NetworkFirst — try fresh, fall back to cache if offline.
   - Images/Icons: CacheFirst (30 days, 100 entries max).
   - CSS/JS: CacheFirst (1 year, hashed assets).

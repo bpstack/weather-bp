@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Offline — Weather BP",
-  description: "No connection available right now.",
+  title: "Sin conexión — Weather BP",
+  description: "No hay conexión en este momento.",
 };
 
 /**
@@ -13,14 +13,17 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-2xl font-semibold">You&apos;re offline</h1>
+      <h1 className="text-2xl font-semibold">Sin conexión</h1>
       <p className="max-w-sm text-balance opacity-80">
-        This page could not be loaded because there is no connection. Weather
-        you already looked up is still available.
+        No se ha podido cargar esta página. La última previsión consultada sigue
+        disponible durante 24 horas.
       </p>
-      <p className="text-sm opacity-60">
-        Try again once you&apos;re back online.
-      </p>
+      {/* A full navigation, which the service worker answers from its cache;
+          <Link> would first ask for data that is not there offline. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/" className="text-accent underline">
+        Ver la previsión
+      </a>
     </main>
   );
 }

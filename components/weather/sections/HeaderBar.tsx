@@ -2,14 +2,21 @@
 
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { WeatherData } from "@/app/weather/services/weather-service";
 import { ArrowUpRight, Linkedin, Github } from "lucide-react";
 
 interface HeaderProps {
-  weather?: WeatherData | null;
+  /** Whether the forecast on screen is fresh, outdated or not there yet. */
+  status: "loading" | "live" | "stale";
 }
 
-function HeaderBar({ weather }: HeaderProps) {
+const STATUS = {
+  loading: { label: "···", color: "var(--color-live)" },
+  live: { label: "Live", color: "var(--color-live)" },
+  stale: { label: "Antiguo", color: "var(--color-sun)" },
+};
+
+function HeaderBar({ status }: HeaderProps) {
+  const { label, color } = STATUS[status];
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border-subtle">
       <div className="max-w-4xl lg:max-w-6xl mx-auto px-3 sm:px-6">
@@ -39,17 +46,16 @@ function HeaderBar({ weather }: HeaderProps) {
             </h1>
             <span
               className="flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold"
-              style={{ opacity: weather ? 1 : 0.5, color: "var(--color-live)" }}
+              style={{ opacity: status === "loading" ? 0.5 : 1, color }}
             >
               <span
                 className="w-1.5 h-1.5 rounded-full wx-glow"
                 style={{
-                  background: "var(--color-live)",
-                  boxShadow:
-                    "0 0 0 3px color-mix(in srgb, var(--color-live) 22%, transparent)",
+                  background: color,
+                  boxShadow: `0 0 0 3px color-mix(in srgb, ${color} 22%, transparent)`,
                 }}
               />
-              {weather ? "Live" : "···"}
+              {label}
             </span>
           </div>
 
