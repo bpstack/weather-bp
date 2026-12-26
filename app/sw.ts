@@ -98,10 +98,12 @@ const serwist = new Serwist({
         ],
       }),
     },
-    // CSS y JS - CacheFirst (tienen hash en el nombre)
+    // CSS y JS propios - CacheFirst (tienen hash en el nombre). Los de otros
+    // dominios no lo tienen: aquí se quedarían un año sin actualizar.
     {
-      matcher: ({ request }) =>
-        request.destination === "style" || request.destination === "script",
+      matcher: ({ request, sameOrigin }) =>
+        sameOrigin &&
+        (request.destination === "style" || request.destination === "script"),
       handler: new CacheFirst({
         cacheName: "weather-bp-v1-static",
         plugins: [
