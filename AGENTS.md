@@ -114,12 +114,6 @@ exception.
     that version. If the MCP does not answer, say so instead of pretending it
     was consulted.
 
-## Review
-
-18. **When work is reviewed, this is the shape.** `architect` before building;
-    `reviewer` and `security` over what was built, **read-only**; `tester` to
-    verify. Run them whenever you want, together or on their own.
-
 <!-- layer1:end -->
 
 Dashboard del tiempo en **Next.js 16 (App Router) + React 19 + TypeScript**, sobre las APIs
