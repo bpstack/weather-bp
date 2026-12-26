@@ -5,7 +5,6 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
 import UpdateNotification from "./components/UpdateNotification";
-import InstallPrompt from "./components/InstallPrompt";
 import ErrorMonitor from "./components/ErrorMonitor";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SITE_URL } from "./site";
@@ -106,7 +105,6 @@ export default function RootLayout({
         <ErrorMonitor />
         <ServiceWorkerRegister />
         <UpdateNotification />
-        <InstallPrompt />
       </body>
     </html>
   );

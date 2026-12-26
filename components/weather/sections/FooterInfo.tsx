@@ -1,11 +1,14 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
+import InstallPrompt from "@/app/components/InstallPrompt";
 
 export default function FooterInfo() {
   return (
     <div className="py-8 mt-8">
       <div className="text-center space-y-4">
+        <InstallPrompt />
+
         {/* Data attribution */}
         <div className="text-xs text-text-tertiary">
           <span>Datos meteorológicos por </span>

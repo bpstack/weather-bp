@@ -122,7 +122,7 @@ offline-first mediante Serwist. En producción: [weather.stackbp.es](https://wea
 
 ## Estado real del proyecto (verificado contra el árbol, 2026-08-04)
 
-- **Sí hay tests.** 18 archivos en `__tests__/` con 219 tests (Vitest 4 + Testing Library + jsdom),
+- **Sí hay tests.** 19 archivos en `__tests__/` con 222 tests (Vitest 4 + Testing Library + jsdom),
   y scripts `pnpm run test` / `pnpm run test:run` / `pnpm run test:coverage`. Deben pasar antes de commitear.
   Fixture compartido de `WeatherData` en `__tests__/fixtures/weather.ts`: úsalo en vez de
   construir objetos a mano. _(Este archivo afirmaba
@@ -295,7 +295,7 @@ pnpm run build         # producción (webpack, genera public/sw.js)
 | `pnpm run lint`          | ✅ 0 problemas                                         |
 | `pnpm run typecheck`     | ✅ 0 errores                                           |
 | `pnpm run format:check`  | ✅ 0 archivos pendientes                               |
-| `pnpm run test:run`      | ✅ 219 tests en 18 archivos (218 pasan + 1 `it.fails`) |
+| `pnpm run test:run`      | ✅ 222 tests en 19 archivos (221 pasan + 1 `it.fails`) |
 | `pnpm run test:coverage` | ✅ 48,3 % sentencias · 39,9 % ramas                    |
 | `pnpm run build`         | ✅ verde, 4 rutas estáticas + `/api/health`            |
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { Download } from "lucide-react";
 import { track } from "@vercel/analytics";
 import Sheet from "@/components/ui/Sheet";
 
@@ -9,7 +10,32 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const STORAGE_KEY_DISMISSED = "weather-bp-install-dismissed";
+/* -------------------- deferred prompt -------------------- */
+
+// The browser fires `beforeinstallprompt` once, usually before the footer is on
+// screen, so it is kept here from the moment this file loads.
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+
+function setDeferredPrompt(event: BeforeInstallPromptEvent | null) {
+  deferredPrompt = event;
+  listeners.forEach((notify) => notify());
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    setDeferredPrompt(e as BeforeInstallPromptEvent);
+  });
+  window.addEventListener("appinstalled", () => setDeferredPrompt(null));
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => {
+    listeners.delete(notify);
+  };
+}
 
 /* -------------------- helpers -------------------- */
 
@@ -48,123 +74,45 @@ function isInSafari(): boolean {
 /* -------------------- component -------------------- */
 
 export default function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
+  const prompt = useSyncExternalStore(
+    subscribe,
+    () => deferredPrompt,
+    () => null,
+  );
   const [showIOSInstructions, setShowIOSInstructions] = useState(false);
-  const [installed, setInstalled] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return isAppInstalled();
-  });
-  const [dismissed, setDismissed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return localStorage.getItem(STORAGE_KEY_DISMISSED) === "true";
-  });
 
-  const isIOS = typeof window !== "undefined" && isIOSDevice();
-  const isSafari = typeof window !== "undefined" && isInSafari();
-
-  // Listen for beforeinstallprompt (Chrome, Edge, etc.)
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setInstalled(true);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
-
-    return () => {
-      window.removeEventListener(
-        "beforeinstallprompt",
-        handleBeforeInstallPrompt,
-      );
-      window.removeEventListener("appinstalled", handleAppInstalled);
-    };
-  }, []);
+  const isIOS = isIOSDevice();
+  const isSafari = isInSafari();
 
   const handleInstallClick = useCallback(async () => {
     if (isIOS) {
       setShowIOSInstructions(true);
       return;
     }
+    if (!prompt) return;
 
-    if (!deferredPrompt) return;
-
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-
+    prompt.prompt();
+    const { outcome } = await prompt.userChoice;
     track("pwa_install", { outcome, platform: "android" });
-    if (outcome === "accepted") {
-      setInstalled(true);
-    }
     setDeferredPrompt(null);
-  }, [isIOS, deferredPrompt]);
-
-  const handleDismiss = useCallback(() => {
-    setShowIOSInstructions(false);
-    setDismissed(true);
-    localStorage.setItem(STORAGE_KEY_DISMISSED, "true");
-    track("pwa_install", {
-      outcome: "dismissed",
-      platform: isIOS ? "ios" : "android",
-    });
-  }, [isIOS]);
+  }, [isIOS, prompt]);
 
   const handleCloseIOSModal = useCallback(() => {
     setShowIOSInstructions(false);
   }, []);
 
-  // Don't render anything if already installed
-  if (installed) return null;
-
-  // Determine if we should show the install button
-  const canShowNativePrompt = deferredPrompt !== null;
-  const canShowIOSPrompt = isIOS;
-  const shouldShowButton =
-    !dismissed && (canShowNativePrompt || canShowIOSPrompt);
-
-  if (!shouldShowButton && !showIOSInstructions) return null;
+  if (isAppInstalled() || (!prompt && !isIOS)) return null;
 
   return (
     <>
-      {/* Floating install button */}
-      {shouldShowButton && (
-        <div className="fixed bottom-6 left-6 z-50 animate-fade-in">
-          <button
-            onClick={handleInstallClick}
-            className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-3 rounded-full shadow-2xl hover:scale-105 transition-all flex items-center gap-2 text-sm font-medium"
-            aria-label="Instalar aplicación"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-              />
-            </svg>
-            <span>Instalar App</span>
-          </button>
-
-          <button
-            onClick={handleDismiss}
-            className="absolute -top-2 -right-2 bg-white/90 dark:bg-gray-800/90 rounded-full w-6 h-6 flex items-center justify-center shadow text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 text-xs"
-            aria-label="Cerrar"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={handleInstallClick}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent text-white hover:bg-accent-hover transition-colors text-sm font-medium"
+      >
+        <Download className="w-4 h-4" aria-hidden="true" />
+        Instalar app
+      </button>
 
       {/* iOS instructions modal */}
       {showIOSInstructions && (
