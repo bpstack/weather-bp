@@ -42,7 +42,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex rounded-full bg-layer-2 p-0.5 gap-0.5"
+      className="flex rounded-full bg-layer-2 p-1 gap-1"
     >
       {options.map(({ id, text }) => (
         <button
@@ -50,7 +50,7 @@ function Segmented<T extends string>({
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={`px-3 py-1 rounded-full text-xs font-medium ${
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap ${
             value === id
               ? "bg-accent text-white shadow-sm"
               : "text-text-tertiary hover:text-text-primary"
@@ -87,12 +87,12 @@ export default function WeatherCharts({ weather, tempUnit }: Props) {
     >
       <h2
         id="charts-title"
-        className="font-semibold text-text-tertiary uppercase mb-3"
+        className="font-semibold text-text-tertiary uppercase mb-4"
         style={{ fontSize: 11.5, letterSpacing: "0.09em" }}
       >
         Evolución
       </h2>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="flex flex-col sm:flex-row sm:justify-between gap-3 mb-4">
         <Segmented
           label="Dato"
           options={METRICS}
@@ -107,8 +107,8 @@ export default function WeatherCharts({ weather, tempUnit }: Props) {
         />
       </div>
 
-      <div className="glass-card p-4">
-        <div className="flex items-center gap-4 mb-1 text-xs text-text-secondary">
+      <div className="glass-card p-4 sm:p-5">
+        <div className="flex items-center gap-4 mb-3 text-[13px] text-text-secondary">
           {data.series.length > 1 ? (
             data.series.map((name, i) => (
               <span key={name} className="flex items-center gap-1.5">
@@ -147,23 +147,30 @@ export default function WeatherCharts({ weather, tempUnit }: Props) {
               type="button"
               aria-expanded={showTable}
               onClick={() => setShowTable(!showTable)}
-              className="mt-2 text-xs text-accent hover:underline"
+              className="mt-3 py-2 text-[13px] font-medium text-accent hover:underline"
             >
               {showTable ? "Ocultar tabla" : "Ver como tabla"}
             </button>
             {showTable && (
               <div
-                className="mt-2 max-h-60 overflow-y-auto"
+                className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-border bg-layer-1"
+                style={{
+                  scrollbarWidth: "thin",
+                  scrollbarColor: "var(--color-layer-3) transparent",
+                }}
                 tabIndex={0}
                 role="region"
                 aria-label={`Tabla: ${metricText}, ${rangeText}`}
               >
-                <table className="w-full text-xs text-left tabular-nums">
-                  <thead className="text-text-tertiary">
+                <table className="w-full text-[13px] text-left tabular-nums">
+                  <thead className="sticky top-0 bg-layer-1 text-text-tertiary shadow-[0_1px_0_var(--color-border)]">
                     <tr>
-                      <th className="py-1 font-medium">Momento</th>
+                      <th className="pl-4 py-3 font-medium">Momento</th>
                       {data.series.map((name) => (
-                        <th key={name} className="py-1 font-medium text-right">
+                        <th
+                          key={name}
+                          className="pr-5 py-3 font-medium text-right"
+                        >
                           {name}
                         </th>
                       ))}
@@ -171,10 +178,18 @@ export default function WeatherCharts({ weather, tempUnit }: Props) {
                   </thead>
                   <tbody className="text-text-primary">
                     {data.points.map((point) => (
-                      <tr key={point.label} className="border-t border-border">
-                        <th className="py-1 font-normal">{point.label}</th>
+                      <tr
+                        key={point.label}
+                        className="border-t first:border-t-0 border-border"
+                      >
+                        <th className="pl-4 py-2.5 font-normal text-text-secondary">
+                          {point.label}
+                        </th>
                         {point.values.map((v, i) => (
-                          <td key={data.series[i]} className="py-1 text-right">
+                          <td
+                            key={data.series[i]}
+                            className="pr-5 py-2.5 font-medium text-right"
+                          >
                             {formatChartValue(v, data.unit)}
                           </td>
                         ))}
