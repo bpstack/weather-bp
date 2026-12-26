@@ -70,7 +70,7 @@ function HeaderBar({ status }: HeaderProps) {
           {/* Right: social + notifications + theme */}
           <div className="flex items-center gap-1 self-center justify-self-end">
             <a
-              href="https://www.linkedin.com/in/salvadorperez2021/"
+              href="https://www.linkedin.com/in/stackbp/"
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-full text-text-tertiary hover:text-text-primary hover:bg-layer-2 transition-all"
