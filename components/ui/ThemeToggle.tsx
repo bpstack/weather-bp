@@ -2,8 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
-
-const STORAGE_KEY = "weather-bp-theme";
+import { THEME_STORAGE_KEY as STORAGE_KEY } from "./theme-script";
 type Theme = "light" | "dark";
 
 type SnapshotFn = () => Theme;
@@ -40,9 +39,6 @@ const setThemeStore = (nextTheme: Theme) => {
   if (themeStore === nextTheme) return;
   themeStore = nextTheme;
   applyTheme(nextTheme);
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem(STORAGE_KEY, nextTheme);
-  }
   notify();
 };
 
@@ -80,7 +76,12 @@ export function useTheme() {
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const toggle = () => setThemeStore(theme === "light" ? "dark" : "light");
+  // Only an explicit choice is stored; until then the system's theme rules.
+  const toggle = () => {
+    const next = theme === "light" ? "dark" : "light";
+    localStorage.setItem(STORAGE_KEY, next);
+    setThemeStore(next);
+  };
 
   return (
     <button
