@@ -9,76 +9,28 @@ export type GeocodingCity = {
   continent?: string;
 };
 
-const countryToContinent: Record<string, string> = {
-  ES: "Europa",
-  FR: "Europa",
-  DE: "Europa",
-  IT: "Europa",
-  GB: "Europa",
-  PT: "Europa",
-  NL: "Europa",
-  BE: "Europa",
-  CH: "Europa",
-  AT: "Europa",
-  GR: "Europa",
-  SE: "Europa",
-  NO: "Europa",
-  DK: "Europa",
-  FI: "Europa",
-  PL: "Europa",
-  CZ: "Europa",
-  HU: "Europa",
-  RO: "Europa",
-  IE: "Europa",
-  US: "América",
-  CA: "América",
-  MX: "América",
-  BR: "América",
-  AR: "América",
-  CL: "América",
-  CO: "América",
-  PE: "América",
-  VE: "América",
-  EC: "América",
-  UY: "América",
-  PY: "América",
-  BO: "América",
-  CR: "América",
-  PA: "América",
-  CN: "Asia",
-  JP: "Asia",
-  KR: "Asia",
-  IN: "Asia",
-  TH: "Asia",
-  SG: "Asia",
-  MY: "Asia",
-  PH: "Asia",
-  VN: "Asia",
-  ID: "Asia",
-  TR: "Asia",
-  IL: "Asia",
-  AE: "Asia",
-  SA: "Asia",
-  HK: "Asia",
-  AU: "Oceanía",
-  NZ: "Oceanía",
-  FJ: "Oceanía",
-  PG: "Oceanía",
-  ZA: "África",
-  EG: "África",
-  MA: "África",
-  KE: "África",
-  NG: "África",
-  TN: "África",
-  DZ: "África",
-  ET: "África",
-  GH: "África",
-  TZ: "África",
+// Every ISO 3166-1 country; Turkey, Cyprus and the Caucasus sit where most
+// Spanish-language weather sites put them.
+const CONTINENT_COUNTRIES: Record<string, string> = {
+  Europa:
+    "AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK",
+  América:
+    "AG AI AR AW BB BL BM BO BQ BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI",
+  Asia: "AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE",
+  Oceanía:
+    "AS AU CC CK CX FJ FM GU KI MH MP NC NF NR NU NZ PF PG PN PW SB TK TO TV UM VU WF WS",
+  África:
+    "AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW IO KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TF TG TN TZ UG YT ZA ZM ZW",
 };
 
-export const getContinent = (countryCode: string): string => {
-  return countryToContinent[countryCode] || "Otros";
-};
+const countryToContinent = new Map(
+  Object.entries(CONTINENT_COUNTRIES).flatMap(([continent, codes]) =>
+    codes.split(" ").map((code) => [code, continent] as const),
+  ),
+);
+
+export const getContinent = (countryCode: string): string =>
+  countryToContinent.get(countryCode) ?? "Otros";
 
 const popularCities: GeocodingCity[] = [
   {
@@ -483,7 +435,7 @@ export async function getUserLocation(
       case GEOLOCATION_ERROR.PERMISSION_DENIED:
         return {
           error: isPWA
-            ? "Permiso denegado. Ve a Ajustes > Apps > Weather App > Permisos > Ubicación para activarlo."
+            ? "Permiso denegado. Ve a Ajustes > Apps > Weather BP > Permisos > Ubicación para activarlo."
             : "Permiso denegado. Haz clic en el icono de candado en la barra de direcciones para activar la ubicación.",
         };
       case GEOLOCATION_ERROR.POSITION_UNAVAILABLE:

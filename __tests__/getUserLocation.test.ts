@@ -232,6 +232,11 @@ describe("getContinent", () => {
     ["US", "América"],
     ["AU", "Oceanía"],
     ["EG", "África"],
+    ["HR", "Europa"], // used to fall into "Otros", hidden by every filter
+    ["UA", "Europa"],
+    ["CU", "América"],
+    ["PK", "Asia"],
+    ["SN", "África"],
   ])("maps %s to %s", (code, continent) => {
     expect(getContinent(code)).toBe(continent);
   });
