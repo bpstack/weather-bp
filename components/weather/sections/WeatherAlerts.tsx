@@ -120,11 +120,19 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
   const rainAlertData = (() => {
     if (showNowcast) return null;
     if (!weather?.hourly?.precipitation_probability?.length) return null;
+    // The hourly series starts at local midnight, not at the current hour.
+    const currentHour = weather.current.time.slice(0, 13);
+    const start = weather.hourly.time.findIndex(
+      (time) => time.slice(0, 13) === currentHour,
+    );
+    if (start === -1) return null;
     const prob = weather.hourly.precipitation_probability
-      .slice(0, 3)
+      .slice(start, start + 3)
       .map((p) => p ?? 0);
     const precip =
-      weather.hourly.precipitation?.slice(0, 3).map((p) => p ?? 0) ?? [];
+      weather.hourly.precipitation
+        ?.slice(start, start + 3)
+        .map((p) => p ?? 0) ?? [];
     const maxProb = Math.max(...prob);
     if (maxProb < THRESHOLDS.rain) return null;
     const maxIndex = prob.findIndex((p) => p === maxProb);

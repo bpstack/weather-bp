@@ -168,7 +168,12 @@ describe("WeatherAlerts", () => {
         <WeatherAlerts
           weather={makeWeather({
             hourly: {
-              time: ["a", "b", "c", "d"],
+              time: [
+                "2026-08-04T12:00",
+                "2026-08-04T13:00",
+                "2026-08-04T14:00",
+                "2026-08-04T15:00",
+              ],
               precipitation_probability: [0, 0, 0, 90],
               precipitation: [0, 0, 0, 5],
             },
@@ -177,6 +182,38 @@ describe("WeatherAlerts", () => {
       );
       expect(container).toBeEmptyDOMElement();
     });
+
+    // Open-Meteo's hourly series starts at local midnight, not at the current
+    // hour, so "the next 3 hours" has to be located from `current.time`.
+    const fullDay = (wetHour: number) =>
+      makeWeather({
+        current: { time: "2026-08-04T12:15" },
+        hourly: {
+          time: Array.from(
+            { length: 24 },
+            (_, h) => `2026-08-04T${String(h).padStart(2, "0")}:00`,
+          ),
+          precipitation_probability: Array.from({ length: 24 }, (_, h) =>
+            h === wetHour ? 80 : 0,
+          ),
+          precipitation: Array.from({ length: 24 }, (_, h) =>
+            h === wetHour ? 2 : 0,
+          ),
+        },
+      });
+
+    it.each([12, 13, 14])("fires for rain at %s:00 when it is 12:15", (h) => {
+      render(<WeatherAlerts weather={fullDay(h)} />);
+      expect(screen.getByText("80% · ~2.0 mm")).toBeInTheDocument();
+    });
+
+    it.each([0, 1, 11, 15])(
+      "stays silent for rain at %s:00 when it is 12:15",
+      (h) => {
+        const { container } = render(<WeatherAlerts weather={fullDay(h)} />);
+        expect(container).toBeEmptyDOMElement();
+      },
+    );
   });
 
   describe("nowcast", () => {
