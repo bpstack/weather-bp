@@ -22,10 +22,12 @@ export const ALERT_THRESHOLDS = {
   rain: 30,
   /** WMO code — thunderstorm codes are 95, 96 and 99. */
   storm: 95,
-  /** WMO code — snow spans 71-77 (snow fall, grains, showers). */
+  /** WMO code — snow spans 71-77 (snow fall, grains). */
   snow: 71,
   /** WMO code — upper bound of the snow range; above it are rain showers. */
   snowMax: 77,
+  /** WMO codes — snow showers sit apart from the main snow range. */
+  snowShowers: [85, 86],
 } as const;
 
 /**

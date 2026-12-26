@@ -51,6 +51,23 @@ describe("fetchWeather (success)", () => {
     expect(url).toContain("timezone=auto");
   });
 
+  it("sends rounded coordinates, never the exact position", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => apiPayload() });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchWeather({
+      ...MADRID,
+      latitude: 40.416775,
+      longitude: -3.70379,
+    });
+
+    const params = new URL(String(fetchMock.mock.calls[0][0])).searchParams;
+    expect(params.get("latitude")).toBe("40.42");
+    expect(params.get("longitude")).toBe("-3.7");
+  });
+
   it("honours an explicit day count", async () => {
     const fetchMock = vi
       .fn()
@@ -62,7 +79,7 @@ describe("fetchWeather (success)", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("forecast_days=7");
   });
 
-  it("replaces null hourly readings with 0 so the UI never renders NaN", async () => {
+  it("keeps null hourly readings instead of inventing a 0", async () => {
     const payload = apiPayload();
     const hourly = payload.hourly as Record<string, unknown[]>;
     const fetchMock = vi.fn().mockResolvedValue({
@@ -80,8 +97,8 @@ describe("fetchWeather (success)", () => {
 
     const data = await fetchWeather(MADRID);
 
-    expect(data.hourly.precipitation_probability).toEqual([0, 20, 0]);
-    expect(data.hourly.wind_gusts_10m).toEqual([0, 0, 0]);
+    expect(data.hourly.precipitation_probability).toEqual([null, 20, null]);
+    expect(data.hourly.wind_gusts_10m).toEqual([null, null, null]);
   });
 
   it("keeps minutely_15 undefined when the API omits it", async () => {

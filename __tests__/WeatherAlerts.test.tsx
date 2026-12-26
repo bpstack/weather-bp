@@ -135,7 +135,40 @@ describe("WeatherAlerts", () => {
     });
   });
 
+  it.each([85, 86])("fires a snow alert for snow showers (%s)", (code) => {
+    render(
+      <WeatherAlerts
+        weather={makeWeather({ current: { weather_code: code } })}
+      />,
+    );
+    expect(screen.getByText("Nevando")).toBeInTheDocument();
+  });
+
+  it("reports temperatures in the unit the user chose", () => {
+    render(
+      <WeatherAlerts
+        tempUnit="F"
+        weather={makeWeather({ current: { temperature_2m: 35 } })}
+      />,
+    );
+    expect(screen.getByText("95°F")).toBeInTheDocument();
+  });
+
   describe("rain probability", () => {
+    it("leaves out an amount too small to show", () => {
+      render(
+        <WeatherAlerts
+          weather={makeWeather({
+            hourly: {
+              precipitation_probability: [70, 0, 0],
+              precipitation: [0, 0, 0],
+            },
+          })}
+        />,
+      );
+      expect(screen.getByText("70%")).toBeInTheDocument();
+    });
+
     it("fires when any of the next 3 hours reaches 30%", () => {
       render(
         <WeatherAlerts

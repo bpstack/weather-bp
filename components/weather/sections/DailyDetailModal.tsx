@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { WeatherData } from "@/app/weather/services/weather-service";
 import {
+  formatValue,
+  getSunTimes,
   getWeatherInfo,
   parseLocalDate,
 } from "@/app/weather/services/weather-utils";
@@ -58,8 +60,9 @@ export default function DailyDetailModal({
     : "-";
 
   const weatherCode = daily.weather_code[dayIndex];
-  const weatherInfo = getWeatherInfo(weatherCode ?? 0);
+  const weatherInfo = getWeatherInfo(weatherCode ?? null);
 
+  const sun = getSunTimes(weather, dayIndex);
   const windDeg = daily.wind_direction_10m_dominant[dayIndex];
 
   useEffect(() => {
@@ -96,60 +99,50 @@ export default function DailyDetailModal({
     {
       icon: Wind,
       label: "Viento máx.",
-      value: `${Math.round(daily.wind_speed_10m_max[dayIndex] ?? 0)} km/h`,
+      value: formatValue(daily.wind_speed_10m_max[dayIndex], " km/h"),
       colorClass: "text-text-tertiary",
       sub: windDirection(windDeg),
     },
     {
       icon: Wind,
       label: "Ráfagas máx.",
-      value: `${Math.round(daily.wind_gusts_10m_max[dayIndex] ?? 0)} km/h`,
+      value: formatValue(daily.wind_gusts_10m_max[dayIndex], " km/h"),
       colorClass: "text-text-tertiary",
     },
     {
       icon: Droplets,
       label: "Precipitación",
-      value: `${daily.precipitation_sum[dayIndex] ?? 0} mm`,
+      value: formatValue(daily.precipitation_sum[dayIndex], " mm", false),
       colorClass: "text-rain",
     },
     {
       icon: Droplets,
       label: "Prob. lluvia",
-      value: `${daily.precipitation_probability_max[dayIndex] ?? 0}%`,
+      value: formatValue(daily.precipitation_probability_max[dayIndex], "%"),
       colorClass: "text-rain",
     },
     {
       icon: Droplets,
       label: "Horas de lluvia",
-      value: `${daily.precipitation_hours[dayIndex] ?? 0} h`,
+      value: formatValue(daily.precipitation_hours[dayIndex], " h"),
       colorClass: "text-rain",
     },
     {
       icon: Sun,
       label: "UV máx.",
-      value: `${Math.round(daily.uv_index_max[dayIndex] ?? 0)}`,
+      value: formatValue(daily.uv_index_max[dayIndex]),
       colorClass: "text-sun",
     },
     {
       icon: Sunrise,
       label: "Amanecer",
-      value: daily.sunrise[dayIndex]
-        ? new Date(daily.sunrise[dayIndex]!).toLocaleTimeString("es-ES", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        : "-",
+      value: sun.sunrise,
       colorClass: "text-sun",
     },
     {
       icon: Sunset,
       label: "Atardecer",
-      value: daily.sunset[dayIndex]
-        ? new Date(daily.sunset[dayIndex]!).toLocaleTimeString("es-ES", {
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        : "-",
+      value: sun.sunset,
       colorClass: "text-sun",
     },
     {

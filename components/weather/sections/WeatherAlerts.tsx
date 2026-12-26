@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useNow } from "@/hooks/useNow";
+import { toTempUnit } from "@/hooks/useTempUnit";
 import { WeatherData } from "@/app/weather/services/weather-service";
 import {
   ALERT_THRESHOLDS as THRESHOLDS,
@@ -18,6 +19,7 @@ import {
 
 interface WeatherAlertsProps {
   weather: WeatherData;
+  tempUnit?: "C" | "F";
 }
 
 /**
@@ -65,7 +67,10 @@ const SEVERITY: Record<
   },
 };
 
-export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
+export default function WeatherAlerts({
+  weather,
+  tempUnit = "C",
+}: WeatherAlertsProps) {
   const alerts: {
     id: string;
     severity: Severity;
@@ -73,13 +78,7 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
     description: string;
   }[] = [];
 
-  // "Now" as state so render stays pure; refreshes each minute so the rain
-  // countdown stays accurate without remounting.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   // Nowcasting: when does rain start within the next hour? Uses the 15-min
   // resolution block. Times are in the location's local zone, so we shift
@@ -143,7 +142,11 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
       id: "rain",
       severity: "info",
       title: "Lluvia probable",
-      description: `${Math.round(rainAlertData.probability)}% · ~${rainAlertData.amount.toFixed(1)} mm`,
+      // Below 0.05 the amount would read "~0.0 mm", which contradicts the alert.
+      description:
+        rainAlertData.amount >= 0.05
+          ? `${Math.round(rainAlertData.probability)}% · ~${rainAlertData.amount.toFixed(1)} mm`
+          : `${Math.round(rainAlertData.probability)}%`,
     });
   }
 
@@ -153,7 +156,7 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
       id: "heat",
       severity: "danger",
       title: "Calor extremo",
-      description: `${Math.round(tempC)}°C`,
+      description: `${toTempUnit(tempC, tempUnit)}°${tempUnit}`,
     });
   }
   if (tempC != null && tempC <= THRESHOLDS.cold) {
@@ -161,7 +164,7 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
       id: "cold",
       severity: "caution",
       title: "Frío intenso",
-      description: `${Math.round(tempC)}°C`,
+      description: `${toTempUnit(tempC, tempUnit)}°${tempUnit}`,
     });
   }
 
@@ -176,8 +179,8 @@ export default function WeatherAlerts({ weather }: WeatherAlertsProps) {
   }
   if (
     weatherCode != null &&
-    weatherCode >= THRESHOLDS.snow &&
-    weatherCode <= THRESHOLDS.snowMax
+    ((weatherCode >= THRESHOLDS.snow && weatherCode <= THRESHOLDS.snowMax) ||
+      THRESHOLDS.snowShowers.some((code) => code === weatherCode))
   ) {
     alerts.push({
       id: "snow",

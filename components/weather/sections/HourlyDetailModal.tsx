@@ -8,10 +8,14 @@ import {
   Cloud,
   Thermometer,
   X,
-  Navigation,
+  Navigation2,
 } from "lucide-react";
 import { WeatherData } from "@/app/weather/services/weather-service";
-import { isNightAt } from "@/app/weather/services/weather-utils";
+import {
+  formatValue,
+  isNightAt,
+  parseLocalDate,
+} from "@/app/weather/services/weather-utils";
 import { WeatherIcon } from "@/components/weather/icons/WeatherIcon";
 
 interface HourlyDetailModalProps {
@@ -22,17 +26,6 @@ interface HourlyDetailModalProps {
 }
 
 const WIND_DIRS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-const WIND_DEGS: Record<string, number> = {
-  N: 0,
-  NE: 45,
-  E: 90,
-  SE: 135,
-  S: 180,
-  SO: 225,
-  O: 270,
-  NO: 315,
-};
-
 function windDirection(degrees: number | null): string {
   if (degrees === null || degrees === undefined) return "-";
   return WIND_DIRS[Math.round(degrees / 45) % 8];
@@ -47,15 +40,13 @@ export default function HourlyDetailModal({
   const panelRef = useRef<HTMLDivElement>(null);
   const hourly = weather.hourly;
   const timeStr = hourly.time[hourIndex] ?? "";
-  const time = timeStr ? new Date(timeStr) : null;
+  const date = timeStr ? parseLocalDate(timeStr.slice(0, 10)) : null;
 
   const night = timeStr ? isNightAt(timeStr, weather) : false;
 
-  const hourStr = time
-    ? time.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
-    : "-";
-  const dateStr = time
-    ? time.toLocaleDateString("es-ES", {
+  const hourStr = timeStr.slice(11, 16) || "-";
+  const dateStr = date
+    ? date.toLocaleDateString("es-ES", {
         weekday: "short",
         day: "numeric",
         month: "short",
@@ -64,11 +55,6 @@ export default function HourlyDetailModal({
 
   const windDeg = hourly.wind_direction_10m[hourIndex];
   const windDir = windDirection(windDeg);
-  const windDegIcon =
-    windDeg !== null && windDeg !== undefined
-      ? windDeg
-      : (WIND_DEGS[windDir] ?? 0);
-
   useEffect(() => {
     const el = panelRef.current;
     if (!el) return;
@@ -103,25 +89,27 @@ export default function HourlyDetailModal({
     {
       icon: Droplets,
       label: "Humedad",
-      value: `${hourly.relative_humidity_2m[hourIndex] ?? "-"}%`,
+      value: formatValue(hourly.relative_humidity_2m[hourIndex], "%"),
       colorClass: "text-rain",
     },
     {
       icon: Cloud,
       label: "Nubes",
-      value: `${hourly.cloud_cover[hourIndex] ?? "-"}%`,
+      value: formatValue(hourly.cloud_cover[hourIndex], "%"),
       colorClass: "text-text-tertiary",
     },
     {
       icon: Wind,
       label: "Viento",
-      value: `${Math.round(hourly.wind_speed_10m[hourIndex] ?? 0)} km/h`,
+      value: formatValue(hourly.wind_speed_10m[hourIndex], " km/h"),
       colorClass: "text-text-tertiary",
-      extra: (
+      extra: windDeg != null && (
         <span className="inline-flex items-center gap-0.5 text-xs text-text-tertiary ml-1">
-          <Navigation
+          {/* The data says where the wind comes from, and so does the label;
+              the arrow points where it blows to. */}
+          <Navigation2
             className="w-3 h-3"
-            style={{ transform: `rotate(${windDegIcon}deg)` }}
+            style={{ transform: `rotate(${windDeg + 180}deg)` }}
           />
           {windDir}
         </span>
@@ -130,19 +118,19 @@ export default function HourlyDetailModal({
     {
       icon: Wind,
       label: "Ráfagas",
-      value: `${Math.round(hourly.wind_gusts_10m[hourIndex] ?? 0)} km/h`,
+      value: formatValue(hourly.wind_gusts_10m[hourIndex], " km/h"),
       colorClass: "text-text-tertiary",
     },
     {
       icon: CloudRain,
       label: "Precipitación",
-      value: `${hourly.precipitation[hourIndex] ?? 0} mm`,
+      value: formatValue(hourly.precipitation[hourIndex], " mm", false),
       colorClass: "text-rain",
     },
     {
       icon: Droplets,
       label: "Prob. lluvia",
-      value: `${hourly.precipitation_probability[hourIndex] ?? 0}%`,
+      value: formatValue(hourly.precipitation_probability[hourIndex], "%"),
       colorClass: "text-rain",
     },
   ];
@@ -194,7 +182,11 @@ export default function HourlyDetailModal({
         <div className="flex-1 overflow-y-auto px-6 pb-6">
           {/* Hero */}
           <div className="flex flex-col items-center py-5 gap-2">
-            <WeatherIcon code={weatherCode} night={night} size={84} />
+            <WeatherIcon
+              code={weatherCode ?? undefined}
+              night={night}
+              size={84}
+            />
             <p
               className="font-extralight text-text-primary"
               style={{ fontSize: 52, letterSpacing: "-0.03em", lineHeight: 1 }}

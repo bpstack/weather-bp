@@ -7,12 +7,21 @@ const formatTemp = (t: number | null) =>
   t === null ? "-" : String(Math.round(t));
 
 function renderHourly(weather: ReturnType<typeof makeWeather>) {
-  return render(
-    <HourlyForecast weather={weather} formatTemp={formatTemp} tempUnit="C" />,
-  );
+  return render(<HourlyForecast weather={weather} formatTemp={formatTemp} />);
 }
 
 describe("HourlyForecast", () => {
+  it("does not claim 0% of rain when the model gives no probability", () => {
+    renderHourly(
+      makeWeather({
+        hourly: { precipitation_probability: [null, null, null] },
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "13:00: 23°, Despejado" }),
+    ).toBeInTheDocument();
+  });
+
   it('shows the current conditions on "Ahora", like the card above it', () => {
     renderHourly(
       makeWeather({

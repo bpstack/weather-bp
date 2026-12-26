@@ -9,6 +9,15 @@ function getStoredTempUnit(): "C" | "F" {
   return localStorage.getItem(STORAGE_KEY_TEMP_UNIT) === "F" ? "F" : "C";
 }
 
+/** Rounded temperature in the given unit; null when there is no data. */
+export function toTempUnit(
+  celsius: number | null,
+  unit: "C" | "F",
+): number | null {
+  if (celsius === null || celsius === undefined) return null;
+  return Math.round(unit === "F" ? (celsius * 9) / 5 + 32 : celsius);
+}
+
 export function useTempUnit() {
   // Lazy initializer reads the stored preference. This is hydration-safe here
   // because tempUnit is only rendered after client-side data loads (the SSR
@@ -25,11 +34,7 @@ export function useTempUnit() {
   // Pure value conversion: returns the temperature as a number (or null when
   // there is no data). No formatting/placeholder concerns here.
   const convertTemp = useCallback(
-    (temp: number | null): number | null => {
-      if (temp === null || temp === undefined) return null;
-      if (tempUnit === "F") return Math.round((temp * 9) / 5 + 32);
-      return Math.round(temp);
-    },
+    (temp: number | null): number | null => toTempUnit(temp, tempUnit),
     [tempUnit],
   );
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { roundCoord } from "./weather-service";
 
 const airQualitySchema = z.object({
   current: z.object({
@@ -40,7 +41,7 @@ export async function fetchAirQuality({
   latitude: number;
   longitude: number;
 }): Promise<AirQualityData> {
-  const url = `${BASE_URL}?latitude=${latitude}&longitude=${longitude}&current=european_aqi,pm2_5,pm10,${POLLEN_FIELDS.join(",")}&timezone=auto`;
+  const url = `${BASE_URL}?latitude=${roundCoord(latitude)}&longitude=${roundCoord(longitude)}&current=european_aqi,pm2_5,pm10,${POLLEN_FIELDS.join(",")}&timezone=auto`;
 
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) {

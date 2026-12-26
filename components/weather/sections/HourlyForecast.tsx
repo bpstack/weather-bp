@@ -3,6 +3,7 @@
 import { useRef, useMemo, useState } from "react";
 import { WeatherData } from "@/app/weather/services/weather-service";
 import {
+  formatOffsetDiff,
   getWeatherInfo,
   isNightAt,
   isNightTime,
@@ -14,12 +15,6 @@ import HourlyDetailModal from "./HourlyDetailModal";
 interface HourlyForecastProps {
   weather: WeatherData;
   formatTemp: (temp: number | null) => string;
-  tempUnit: "C" | "F";
-}
-
-function formatUtcOffset(seconds: number): string {
-  const hours = Math.round(seconds / 3600);
-  return hours >= 0 ? `+${hours}` : `${hours}`;
 }
 
 function getUserUtcOffsetSeconds(): number {
@@ -41,23 +36,8 @@ export default function HourlyForecast({
   const currentTemp = weather?.current?.temperature_2m;
   const currentIsNight = isNightTime(weather);
   const cityUtcOffset = weather?.utc_offset_seconds ?? 0;
-  const timezoneAbbr = weather?.timezone_abbreviation ?? "";
 
-  const timezoneInfo = useMemo(() => {
-    const userOffset = getUserUtcOffsetSeconds();
-    const diffSeconds = cityUtcOffset - userOffset;
-    const diffHours = Math.round(diffSeconds / 3600);
-    if (Math.abs(diffHours) >= 1) {
-      const sign = diffHours > 0 ? "+" : "";
-      return {
-        showIndicator: true,
-        diffText: `${sign}${diffHours}h`,
-        fullText: `UTC${formatUtcOffset(cityUtcOffset)}`,
-        abbr: timezoneAbbr,
-      };
-    }
-    return { showIndicator: false, diffText: "", fullText: "", abbr: "" };
-  }, [cityUtcOffset, timezoneAbbr]);
+  const timeDiff = formatOffsetDiff(cityUtcOffset - getUserUtcOffsetSeconds());
 
   const hours = useMemo(() => {
     if (!hourlyData?.time?.length) return [];
@@ -80,7 +60,8 @@ export default function HourlyForecast({
       const actualIndex = startIndex + i;
       const hour = parseInt(time.slice(11, 13), 10);
       const isNow = i === 0;
-      const precipProb = hourlyData.precipitation_probability[actualIndex] ?? 0;
+      const precipProb =
+        hourlyData.precipitation_probability[actualIndex] ?? null;
       // "Ahora" mirrors the current-conditions card above it; every other hour
       // shows that hour's own forecast, the same one its detail modal shows.
       const temp = isNow
@@ -133,10 +114,10 @@ export default function HourlyForecast({
           >
             Próximas 24 horas
           </h3>
-          {timezoneInfo.showIndicator && (
+          {timeDiff && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-layer-2 text-text-tertiary text-[10px]">
               <Globe className="w-3 h-3" />
-              <span>hora local {timezoneInfo.diffText}</span>
+              <span>hora local {timeDiff}</span>
             </span>
           )}
         </div>
@@ -172,7 +153,7 @@ export default function HourlyForecast({
           <button
             key={hour.time + hour.actualIndex}
             onClick={() => setSelectedHourIndex(hour.actualIndex)}
-            aria-label={`${hour.time}: ${formatTemp(hour.temp)}°, ${hour.condition}, ${hour.precipProb}% de lluvia`}
+            aria-label={`${hour.time}: ${formatTemp(hour.temp)}°, ${hour.condition}${hour.precipProb === null ? "" : `, ${hour.precipProb}% de lluvia`}`}
             className={`snap-start flex-shrink-0 flex flex-col items-center gap-[7px] px-1 py-3 rounded-[18px] transition-all cursor-pointer ${
               hour.isNow
                 ? "bg-accent-soft border border-transparent"
@@ -186,7 +167,7 @@ export default function HourlyForecast({
             {/* Icon */}
             <div className="flex items-center justify-center">
               <WeatherIcon
-                code={hour.weatherCode}
+                code={hour.weatherCode ?? undefined}
                 night={hour.night}
                 size={36}
               />
@@ -202,10 +183,12 @@ export default function HourlyForecast({
               className="text-[11px] font-medium"
               style={{
                 color:
-                  hour.precipProb > 25 ? "var(--color-rain)" : "transparent",
+                  (hour.precipProb ?? 0) > 25
+                    ? "var(--color-rain)"
+                    : "transparent",
               }}
             >
-              {hour.precipProb}%
+              {hour.precipProb ?? 0}%
             </span>
           </button>
         ))}

@@ -2,6 +2,7 @@
 
 import { WeatherData } from "@/app/weather/services/weather-service";
 import {
+  formatValue,
   getWeatherInfo,
   isNightTime,
 } from "@/app/weather/services/weather-utils";
@@ -41,7 +42,7 @@ export default function CurrentWeather({
     {
       icon: Zap,
       label: "UV máx.",
-      value: Math.round(weather.daily.uv_index_max?.[0] ?? 0).toString(),
+      value: formatValue(weather.daily.uv_index_max[0]),
       colorClass: "text-sun",
     },
   ];

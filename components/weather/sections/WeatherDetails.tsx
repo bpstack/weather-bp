@@ -1,6 +1,7 @@
 "use client";
 
 import { WeatherData } from "@/app/weather/services/weather-service";
+import { formatValue, getSunTimes } from "@/app/weather/services/weather-utils";
 import {
   AirQualityData,
   getAqiLevel,
@@ -33,6 +34,8 @@ export default function WeatherDetails({ weather, airQuality }: Props) {
   const visibilityM =
     hourIdx >= 0 ? weather.hourly.visibility?.[hourIdx] : undefined;
 
+  const sun = getSunTimes(weather, 0);
+
   const details = [
     {
       icon: Droplets,
@@ -61,7 +64,7 @@ export default function WeatherDetails({ weather, airQuality }: Props) {
     {
       icon: Zap,
       label: "UV máx.",
-      value: Math.round(weather.daily.uv_index_max?.[0] ?? 0).toString(),
+      value: formatValue(weather.daily.uv_index_max[0]),
       colorClass: "text-sun",
     },
     {
@@ -73,19 +76,13 @@ export default function WeatherDetails({ weather, airQuality }: Props) {
     {
       icon: Sunrise,
       label: "Amanecer",
-      value: new Date(weather.daily.sunrise?.[0] ?? "").toLocaleTimeString(
-        "es-ES",
-        { hour: "2-digit", minute: "2-digit" },
-      ),
+      value: sun.sunrise,
       colorClass: "text-sun",
     },
     {
       icon: Sunset,
       label: "Atardecer",
-      value: new Date(weather.daily.sunset?.[0] ?? "").toLocaleTimeString(
-        "es-ES",
-        { hour: "2-digit", minute: "2-digit" },
-      ),
+      value: sun.sunset,
       colorClass: "text-sun",
     },
   ];

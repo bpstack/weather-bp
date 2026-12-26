@@ -217,7 +217,7 @@ export default function WeatherClient() {
 
         {weather && !isLoading && !error && (
           <>
-            <WeatherAlerts weather={weather} />
+            <WeatherAlerts weather={weather} tempUnit={tempUnit} />
 
             {/*
              * Below lg: one column, ordered with `order` (now, hours, details,
@@ -247,7 +247,6 @@ export default function WeatherClient() {
                   <HourlyForecast
                     weather={weather}
                     formatTemp={formatTemp}
-                    tempUnit={tempUnit}
                   />
                 </div>
                 {weather.daily && (

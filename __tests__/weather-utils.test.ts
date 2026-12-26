@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  formatOffsetDiff,
+  formatValue,
+  getDataAgeMinutes,
+  getSunTimes,
   isNightAt,
   isNightTime,
   getWeatherBackground,
@@ -84,6 +88,78 @@ describe("isNightAt", () => {
   });
 });
 
+// Shapes seen live on 26 Dec 2026: Longyearbyen (polar night) and McMurdo
+// (midnight sun), where Open-Meteo answers with 00:00 times.
+describe("polar days", () => {
+  const night = makeWeather({
+    daily: {
+      time: ["2026-12-26"],
+      sunrise: ["2026-12-26T00:00"],
+      sunset: ["2026-12-26T00:00"],
+      daylight_duration: [0],
+    },
+  });
+  const sun = makeWeather({
+    daily: {
+      time: ["2026-12-27"],
+      sunrise: ["2026-12-27T00:00"],
+      sunset: ["2026-12-28T00:00"],
+      daylight_duration: [86400],
+    },
+  });
+
+  it("does not show 00:00 as a real sunrise or sunset", () => {
+    expect(getSunTimes(night, 0)).toEqual({ sunrise: "No sale", sunset: "-" });
+    expect(getSunTimes(sun, 0)).toEqual({ sunrise: "-", sunset: "No se pone" });
+  });
+
+  it("is night or day around the clock", () => {
+    expect(isNightAt("2026-12-26T12:00", night)).toBe(true);
+    expect(isNightAt("2026-12-27T03:00", sun)).toBe(false);
+  });
+});
+
+describe("getSunTimes", () => {
+  it("shows the city's own clock times, and a dash when missing", () => {
+    expect(getSunTimes(makeWeather(), 0)).toEqual({
+      sunrise: "07:10",
+      sunset: "21:20",
+    });
+    expect(getSunTimes(makeWeather(), 5)).toEqual({
+      sunrise: "-",
+      sunset: "-",
+    });
+  });
+});
+
+describe("formatOffsetDiff", () => {
+  it.each([
+    [0, null],
+    [4.5 * 3600, "+4:30 h"], // Delhi seen from Madrid in winter
+    [5.75 * 3600, "+5:45 h"], // Kathmandu seen from London
+    [-3.5 * 3600, "-3:30 h"],
+    [-6 * 3600, "-6 h"],
+  ])("formats %s seconds as %s", (seconds, expected) => {
+    expect(formatOffsetDiff(seconds)).toBe(expected);
+  });
+});
+
+describe("formatValue", () => {
+  it("tells a real 0 from a missing reading", () => {
+    expect(formatValue(0, " mm")).toBe("0 mm");
+    expect(formatValue(null, " mm")).toBe("-");
+    expect(formatValue(undefined, "%")).toBe("-");
+  });
+});
+
+describe("getDataAgeMinutes", () => {
+  it("accounts for the city's own time zone", () => {
+    // 12:00 at UTC+2 is 10:00Z.
+    const now = Date.parse("2026-08-04T10:50:00Z");
+    expect(getDataAgeMinutes(makeWeather(), now)).toBe(50);
+  });
+});
+
 describe("getWeatherBackground", () => {
   it("returns a different gradient per theme for the same condition", () => {
     const light = getWeatherBackground("rain", false);
@@ -111,6 +187,10 @@ describe("getWeatherBackground", () => {
 describe("getWeatherInfo", () => {
   it("labels a null code as unknown instead of throwing", () => {
     expect(getWeatherInfo(null).text).toBe("Desconocido");
+  });
+
+  it("calls WMO 77 snow grains, not hail", () => {
+    expect(getWeatherInfo(77).text).toBe("Nieve granulada");
   });
 
   it("maps the clear-sky code", () => {

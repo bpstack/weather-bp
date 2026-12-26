@@ -12,6 +12,58 @@ export function parseLocalDate(date: string): Date {
   return new Date(`${date}T00:00`);
 }
 
+const DAY_SECONDS = 86_400;
+
+/**
+ * Sunrise and sunset as shown to the user. Open-Meteo reports polar night and
+ * midnight sun as 00:00 times, which would read as real ones; the daylight
+ * duration tells them apart. Times are sliced, not parsed: they are already
+ * local to the city, and Date would apply the device's own DST gaps.
+ */
+export function getSunTimes(
+  weather: WeatherData,
+  day: number,
+): { sunrise: string; sunset: string } {
+  const daylight = weather.daily.daylight_duration[day];
+  if (daylight === 0) return { sunrise: "No sale", sunset: "-" };
+  if (daylight === DAY_SECONDS) return { sunrise: "-", sunset: "No se pone" };
+  return {
+    sunrise: weather.daily.sunrise[day]?.slice(11, 16) || "-",
+    sunset: weather.daily.sunset[day]?.slice(11, 16) || "-",
+  };
+}
+
+/** A reading with its unit, or "-" when the model has no value for it. */
+export function formatValue(
+  value: number | null | undefined,
+  unit = "",
+  round = true,
+): string {
+  if (value === null || value === undefined) return "-";
+  return `${round ? Math.round(value) : value}${unit}`;
+}
+
+/** Minutes since the forecast's "current" slot, whatever the device's zone. */
+export function getDataAgeMinutes(weather: WeatherData, now: number): number {
+  const observed =
+    Date.parse(`${weather.current.time}:00Z`) -
+    weather.utc_offset_seconds * 1000;
+  return Math.max(0, Math.floor((now - observed) / 60_000));
+}
+
+/**
+ * Time difference between two UTC offsets, or null when there is none. Keeps
+ * the minutes: India is +4:30 from Madrid in winter, not +5.
+ */
+export function formatOffsetDiff(diffSeconds: number): string | null {
+  const total = Math.round(Math.abs(diffSeconds) / 60);
+  if (total === 0) return null;
+  const minutes = total % 60;
+  const sign = diffSeconds > 0 ? "+" : "-";
+  const tail = minutes ? `:${String(minutes).padStart(2, "0")}` : "";
+  return `${sign}${Math.floor(total / 60)}${tail} h`;
+}
+
 /**
  * Whether a local hour ("2026-11-02T06:00") falls outside that day's daylight,
  * using the forecast's own sunrise/sunset. Both share Open-Meteo's local ISO
@@ -20,6 +72,9 @@ export function parseLocalDate(date: string): Date {
  */
 export function isNightAt(time: string, weather: WeatherData): boolean {
   const day = weather.daily.time.indexOf(time.slice(0, 10));
+  const daylight = weather.daily.daylight_duration[day];
+  if (daylight === 0) return true;
+  if (daylight === DAY_SECONDS) return false;
   const sunrise = day >= 0 ? weather.daily.sunrise[day] : null;
   const sunset = day >= 0 ? weather.daily.sunset[day] : null;
   if (sunrise && sunset) return time < sunrise || time >= sunset;
@@ -246,7 +301,7 @@ export const getWeatherInfo = (
     };
   if (code === 77)
     return {
-      text: "Granizo",
+      text: "Nieve granulada",
       color: "text-cyan-600 dark:text-sky-300",
       bg: "from-slate-200/60 to-cyan-100/40",
     };
