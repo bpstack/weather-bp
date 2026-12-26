@@ -49,7 +49,7 @@ else's property.
 - **Favourite cities**: star a city to switch to it in one tap and see its current temperature. Stored on the device only.
 - **Charts** of temperature, rain and wind for 24 hours or 7 days, with keyboard support and a table view.
 - **Theme toggle**: follows the system until you choose, and is applied before the first paint.
-- **Accessible**: keyboard and screen reader support, AA contrast on every weather background.
+- **Accessible**: keyboard and screen reader support, main text with AA contrast on every weather background.
 - **Installable** on iOS, Android, and desktop as a native app.
 
 ## PWA features (the real deal)
