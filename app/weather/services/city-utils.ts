@@ -366,6 +366,12 @@ export function haversineKm(
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+/**
+ * Moves shorter than this keep the current city: it respects Nominatim's usage
+ * limits and avoids churn from position jitter.
+ */
+export const MIN_MOVE_KM = 2;
+
 // Reverse geocode coordinates into a GeocodingCity (Nominatim/OpenStreetMap).
 // Falls back to a coords-only "Mi ubicación" city when the lookup fails.
 export async function reverseGeocode(
@@ -385,6 +391,7 @@ export async function reverseGeocode(
   try {
     const response = await fetch(
       `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=es`,
+      { signal: AbortSignal.timeout(5_000) },
     );
 
     if (!response.ok) return fallback;
@@ -429,7 +436,13 @@ function isGeolocationError(err: unknown): err is GeolocationPositionError {
   return typeof (err as GeolocationPositionError | null)?.code === "number";
 }
 
-export async function getUserLocation(): Promise<GeolocationResponse> {
+/**
+ * Locates the device. `known` is the last located city: if the device has not
+ * left it, it is returned as is, without asking Nominatim again.
+ */
+export async function getUserLocation(
+  known?: GeocodingCity | null,
+): Promise<GeolocationResponse> {
   if (!navigator.geolocation) {
     return { error: "Tu navegador no soporta geolocalización" };
   }
@@ -446,6 +459,13 @@ export async function getUserLocation(): Promise<GeolocationResponse> {
     );
 
     const { latitude, longitude } = position.coords;
+    if (
+      known &&
+      haversineKm(known.latitude, known.longitude, latitude, longitude) <
+        MIN_MOVE_KM
+    ) {
+      return { city: known };
+    }
     return { city: await reverseGeocode(latitude, longitude) };
   } catch (err) {
     // Anything that is not a geolocation failure (a bug in this block, a

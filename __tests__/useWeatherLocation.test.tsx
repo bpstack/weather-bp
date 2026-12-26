@@ -193,4 +193,109 @@ describe("useWeatherLocation", () => {
 
     expect(result.current.selectedCity?.name).toBe("París");
   });
+
+  describe("manual city and permission", () => {
+    const pinParis = () => {
+      localStorage.setItem(STORAGE_KEY_MODE, "manual");
+      localStorage.setItem(
+        STORAGE_KEY_CITY,
+        JSON.stringify({
+          id: 1,
+          name: "París",
+          latitude: 48.85,
+          longitude: 2.35,
+          country: "Francia",
+          country_code: "FR",
+        }),
+      );
+    };
+
+    it("does not watch the device for a city chosen by hand", async () => {
+      pinParis();
+      const geo = mockGeolocation();
+      const { result } = renderHook(() => useWeatherLocation());
+      await waitFor(() => expect(result.current.isInitializing).toBe(false));
+      expect(geo.watchPosition).not.toHaveBeenCalled();
+    });
+
+    it("keeps the pinned city when locating fails", async () => {
+      pinParis();
+      const geo = mockGeolocation();
+      geo.getCurrentPosition.mockImplementation(((
+        _ok: PositionCallback,
+        fail: PositionErrorCallback,
+      ) => fail({ code: 1 } as GeolocationPositionError)) as never);
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+      const { result } = renderHook(() => useWeatherLocation());
+      await waitFor(() => expect(result.current.isInitializing).toBe(false));
+
+      await act(async () => {
+        await result.current.requestGeolocation();
+      });
+
+      expect(result.current.locationError).toMatch(/Permiso denegado/);
+      expect(result.current.selectedCity?.name).toBe("París");
+      expect(localStorage.getItem(STORAGE_KEY_MODE)).toBe("manual");
+      expect(localStorage.getItem(STORAGE_KEY_CITY)).toContain("París");
+    });
+
+    it("lets a manual pick win over a locate still in flight", async () => {
+      const geo = mockGeolocation();
+      let resolveFix: PositionCallback = () => {};
+      geo.getCurrentPosition.mockImplementation((ok: PositionCallback) => {
+        resolveFix = ok;
+      });
+      const { result } = renderHook(() => useWeatherLocation());
+      act(() => {
+        result.current.setSelectedCity({
+          id: 9,
+          name: "Roma",
+          latitude: 41.9,
+          longitude: 12.5,
+          country: "Italia",
+          country_code: "IT",
+        });
+      });
+      await act(async () => {
+        resolveFix(POS_MADRID as unknown as GeolocationPosition);
+      });
+
+      expect(result.current.selectedCity?.name).toBe("Roma");
+      expect(localStorage.getItem(STORAGE_KEY_MODE)).toBe("manual");
+    });
+  });
+
+  it("shows the last GPS city at once while it locates again", async () => {
+    mockGeolocation();
+    const first = renderHook(() => useWeatherLocation());
+    await waitFor(() =>
+      expect(first.result.current.selectedCity?.name).toBe("Madrid"),
+    );
+    first.unmount();
+
+    const geo = mockGeolocation();
+    geo.getCurrentPosition.mockImplementation(() => {}); // never answers
+    const { result } = renderHook(() => useWeatherLocation());
+    await waitFor(() => expect(result.current.isInitializing).toBe(false));
+    expect(result.current.selectedCity?.name).toBe("Madrid");
+    expect(result.current.isLocating).toBe(true);
+  });
+
+  it("asks Nominatim once at startup, and not again from the same place", async () => {
+    mockGeolocation();
+    const first = renderHook(() => useWeatherLocation());
+    await waitFor(() =>
+      expect(first.result.current.isInitializing).toBe(false),
+    );
+    await waitFor(() => expect(watchCb).not.toBeNull());
+    await act(async () => watchCb?.(POS_MADRID));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    mockGeolocation();
+    const second = renderHook(() => useWeatherLocation());
+    await waitFor(() => expect(second.result.current.isLocating).toBe(false));
+    expect(second.result.current.selectedCity?.name).toBe("Madrid");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

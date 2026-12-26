@@ -6,31 +6,28 @@ import {
   getUserLocation,
   reverseGeocode,
   haversineKm,
+  MIN_MOVE_KM,
 } from "@/app/weather/services/city-utils";
 
 const STORAGE_KEY_CITY = "weather-bp-selected-city";
 const STORAGE_KEY_MODE = "weather-bp-location-mode";
+// Last city found by GPS: shown at once on the next visit, and the only one
+// available when that visit is offline.
+const STORAGE_KEY_LAST_GPS = "weather-bp-last-gps-city";
 
-type LocationMode = "gps" | "manual";
-
-// Re-geocode while following GPS only after moving this far, to respect
-// Nominatim usage limits and avoid churn from tiny position jitter.
-const MIN_MOVE_KM = 2;
-
-function getStoredCity(): GeocodingCity | null {
-  if (typeof window === "undefined") return null;
-  const stored = localStorage.getItem(STORAGE_KEY_CITY);
+function readCity(key: string): GeocodingCity | null {
+  const stored = localStorage.getItem(key);
   if (!stored) return null;
   try {
-    return JSON.parse(stored);
+    const city = JSON.parse(stored);
+    return Number.isFinite(city?.latitude) &&
+      Number.isFinite(city?.longitude) &&
+      typeof city.name === "string"
+      ? city
+      : null;
   } catch {
     return null;
   }
-}
-
-function getStoredMode(): LocationMode {
-  if (typeof window === "undefined") return "gps";
-  return localStorage.getItem(STORAGE_KEY_MODE) === "manual" ? "manual" : "gps";
 }
 
 export function useWeatherLocation() {
@@ -42,96 +39,103 @@ export function useWeatherLocation() {
   const [isInitializing, setIsInitializing] = useState(true);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  // Whether the device is being followed. Off for a manual pick, so the
+  // browser never asks for permission on behalf of a city chosen by hand.
+  const [isFollowing, setIsFollowing] = useState(false);
 
-  // "gps" follows the device location (load + movement); "manual" pins a
-  // user-chosen city. Kept in a ref so the watch callback reads it freshly.
-  const modeRef = useRef<LocationMode>("gps");
-  // Last coords we reverse-geocoded, to gate re-lookups by distance.
-  const lastFixRef = useRef<{ lat: number; lon: number } | null>(null);
+  // Last city found by GPS, to gate re-lookups by distance.
+  const lastFixRef = useRef<GeocodingCity | null>(null);
+  // Bumped by every location decision; a slower, older one must not win.
+  const requestRef = useRef(0);
 
-  // Manual selection: pins a city and switches off GPS-follow. Persisted so
-  // it survives reloads.
-  const setSelectedCity = useCallback((city: GeocodingCity | null) => {
+  const applyFix = useCallback((city: GeocodingCity) => {
+    lastFixRef.current = city;
     setSelectedCityState(city);
-    if (typeof window === "undefined") return;
-    if (city) {
-      modeRef.current = "manual";
-      localStorage.setItem(STORAGE_KEY_CITY, JSON.stringify(city));
-      localStorage.setItem(STORAGE_KEY_MODE, "manual");
-    } else {
-      modeRef.current = "gps";
-      localStorage.removeItem(STORAGE_KEY_CITY);
-      localStorage.setItem(STORAGE_KEY_MODE, "gps");
+    localStorage.setItem(STORAGE_KEY_MODE, "gps");
+    localStorage.removeItem(STORAGE_KEY_CITY);
+    // "XX" is the placeholder used when the city name could not be resolved.
+    if (city.country_code !== "XX") {
+      localStorage.setItem(STORAGE_KEY_LAST_GPS, JSON.stringify(city));
     }
   }, []);
 
-  // One-shot geolocation. Also (re)enables GPS-follow mode — tapping the
-  // locate button is how the user opts back in after a manual pick.
+  // Manual selection: pins a city and stops following. Persisted so it
+  // survives reloads.
+  const setSelectedCity = useCallback((city: GeocodingCity) => {
+    requestRef.current++;
+    setIsFollowing(false);
+    setIsLocating(false);
+    setLocationError(null);
+    setSelectedCityState(city);
+    localStorage.setItem(STORAGE_KEY_CITY, JSON.stringify(city));
+    localStorage.setItem(STORAGE_KEY_MODE, "manual");
+  }, []);
+
+  // One-shot geolocation; success (re)enables following. On failure the
+  // current city stays, pinned or not: there is nothing better to show.
   const requestGeolocation = useCallback(async () => {
+    const request = ++requestRef.current;
     setIsLocating(true);
     setLocationError(null);
-    modeRef.current = "gps";
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEY_MODE, "gps");
-      localStorage.removeItem(STORAGE_KEY_CITY);
-    }
 
-    const result = await getUserLocation();
+    const result = await getUserLocation(lastFixRef.current);
+    if (request !== requestRef.current) return;
 
     if (result.city) {
-      lastFixRef.current = {
-        lat: result.city.latitude,
-        lon: result.city.longitude,
-      };
-      setSelectedCityState(result.city);
-    } else if (result.error) {
+      applyFix(result.city);
+      setIsFollowing(true);
+    } else {
       setLocationError(result.error);
     }
-
     setIsLocating(false);
-    return result;
-  }, []);
+  }, [applyFix]);
 
-  // Initial resolution: GPS-follow locates now; manual restores the pin.
+  // Initial resolution: a pinned city is restored as is; otherwise the last
+  // GPS city is shown while the device is located again.
   useEffect(() => {
-    modeRef.current = getStoredMode();
     const init = async () => {
-      if (modeRef.current === "manual") {
-        const stored = getStoredCity();
-        if (stored) {
-          setSelectedCityState(stored);
-        } else {
-          await requestGeolocation();
-        }
-      } else {
-        await requestGeolocation();
+      const isManual = localStorage.getItem(STORAGE_KEY_MODE) === "manual";
+      const pinned = isManual ? readCity(STORAGE_KEY_CITY) : null;
+      if (pinned) {
+        setSelectedCityState(pinned);
+        setIsInitializing(false);
+        return;
       }
+      const last = readCity(STORAGE_KEY_LAST_GPS);
+      if (last) {
+        lastFixRef.current = last;
+        setSelectedCityState(last);
+        setIsInitializing(false);
+      }
+      await requestGeolocation();
       setIsInitializing(false);
+      // Permission was granted before, so a slow first fix can still arrive
+      // through the watch; unless a city was picked by hand meanwhile.
+      if (last && localStorage.getItem(STORAGE_KEY_MODE) !== "manual") {
+        setIsFollowing(true);
+      }
     };
     init();
   }, [requestGeolocation]);
 
-  // Follow movement while in GPS mode: re-geocode after meaningful moves.
+  // Follow movement: re-geocode after meaningful moves.
   useEffect(() => {
-    if (typeof window === "undefined" || !navigator.geolocation) return;
+    if (!isFollowing || !navigator.geolocation) return;
 
     let cancelled = false;
     const watchId = navigator.geolocation.watchPosition(
       async (position) => {
-        if (modeRef.current !== "gps") return;
         const { latitude, longitude } = position.coords;
         const last = lastFixRef.current;
         if (
           last &&
-          haversineKm(last.lat, last.lon, latitude, longitude) < MIN_MOVE_KM
+          haversineKm(last.latitude, last.longitude, latitude, longitude) <
+            MIN_MOVE_KM
         ) {
           return;
         }
-        lastFixRef.current = { lat: latitude, lon: longitude };
         const city = await reverseGeocode(latitude, longitude);
-        if (!cancelled && modeRef.current === "gps") {
-          setSelectedCityState(city);
-        }
+        if (!cancelled) applyFix(city);
       },
       () => {
         // Ignore watch errors; the one-shot locate already surfaces them.
@@ -143,7 +147,7 @@ export function useWeatherLocation() {
       cancelled = true;
       navigator.geolocation.clearWatch(watchId);
     };
-  }, []);
+  }, [isFollowing, applyFix]);
 
   return {
     selectedCity,
