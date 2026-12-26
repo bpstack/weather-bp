@@ -122,7 +122,7 @@ offline-first mediante Serwist. En producción: [weather.stackbp.es](https://wea
 
 ## Estado real del proyecto (verificado contra el árbol, 2026-08-04)
 
-- **Sí hay tests.** 10 archivos en `__tests__/` con 139 tests (Vitest 4 + Testing Library + jsdom),
+- **Sí hay tests.** 12 archivos en `__tests__/` con 160 tests (Vitest 4 + Testing Library + jsdom),
   y scripts `pnpm run test` / `pnpm run test:run` / `pnpm run test:coverage`. Deben pasar antes de commitear.
   Fixture compartido de `WeatherData` en `__tests__/fixtures/weather.ts`: úsalo en vez de
   construir objetos a mano. _(Este archivo afirmaba
@@ -187,9 +187,10 @@ Es decir: **opencode encuentra la skill en cualquiera de las dos carpetas**; Cla
 `.claude/skills/`. Si tras clonar el repo en otra máquina un agente sugiere patrones de React que
 no cuadran con el proyecto, es que la skill no está instalada — ejecuta el comando de arriba.
 
-⚠️ **`pnpm run build` deja el árbol sucio**: Serwist regenera `public/sw.js` en cada build. Es
-esperado, no es un cambio tuyo. **No lo cueles en un commit ajeno** — o se commitea a propósito
-(`chore(sw): rebuild service worker`) o se descarta.
+⚠️ **`public/sw.js` no se versiona**: Serwist lo genera en cada `pnpm run build`. Estuvo
+commiteado y eso ocultó un fallo: Vercel compilaba con `next build` (Turbopack, sin Serwist) y
+publicaba la copia vieja, cuyo precaché daba 404. Por eso `vercel.json` fija `buildCommand`, que
+manda sobre el panel de Vercel. **No lo quites.**
 
 ## Documentación actualizada (MCP context7)
 
@@ -210,15 +211,14 @@ conocimiento propio; no finjas haberlo consultado.
 
 **IDs útiles ya resueltos** (evita repetir `resolve-library-id` en cada sesión):
 
-| Librería     | ID a usar                  | Aviso                                                                            |
-| ------------ | -------------------------- | -------------------------------------------------------------------------------- |
-| Next.js      | `/vercel/next.js`          | Versiones indexadas: la más cercana **por debajo** de la 16.0.8 es **`v16.0.3`** |
-| Vitest       | `/vitest-dev/vitest`       | La más cercana por debajo de la 4.1.2 es **`v4.0.7`** (`v4.1.6` va por encima)   |
-| Tailwind CSS | `/websites/v3_tailwindcss` | **Este repo es v3.** `/websites/tailwindcss` es el de v4 — no usarlo aquí        |
+| Librería     | ID a usar                  | Aviso                                                                          |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------ |
+| Next.js      | `/vercel/next.js`          | La 16.5.3 no está indexada con pin: devuelve la doc actual                     |
+| Vitest       | `/vitest-dev/vitest`       | La más cercana por debajo de la 4.1.2 es **`v4.0.7`** (`v4.1.6` va por encima) |
+| Tailwind CSS | `/websites/v3_tailwindcss` | **Este repo es v3.** `/websites/tailwindcss` es el de v4 — no usarlo aquí      |
 
-⚠️ **Next 16.0.8 NO trae su documentación versionada dentro de `node_modules`.** La regla general
-de "si el paquete trae doc propia, gana a context7" **no aplica aquí**: `node_modules/next/dist/docs`
-no existe en esta minor (sí aparece a partir de la 16.2.x). Para Next, context7 es la fuente.
+⚠️ **Next 16.5.3 trae su documentación versionada** en `node_modules/next/dist/docs`. Para Next,
+esa es la fuente y gana a context7.
 
 ⚠️ **El pin de versión no siempre filtra.** Si un resultado de context7 contradice la tabla de
 trampas, **manda la tabla**.
@@ -230,8 +230,8 @@ ser correcta, pero omiten las guardas de null y fallan el typecheck. Añade las 
 
 | Librería       | Versión     | Nota                                                            |
 | -------------- | ----------- | --------------------------------------------------------------- |
-| `next`         | **16.0.8**  | App Router. Build con **webpack** (`next build --webpack`)      |
-| `react`/`-dom` | **19.2.1**  | Fijados exactos, sin `^` — deliberado                           |
+| `next`         | **16.5.3**  | App Router. Build con **webpack** (`next build --webpack`)      |
+| `react`/`-dom` | **19.3.1**  | Fijados exactos, sin `^` — deliberado                           |
 | `swr`          | **2.3.7**   | Única capa de caché de datos del cliente                        |
 | `zod`          | **3.25.76** | Validación de las respuestas de Open-Meteo                      |
 | `serwist`      | **9.5.0**   | + `@serwist/next` 9.5.0. Fuente en `app/sw.ts` → `public/sw.js` |
@@ -246,14 +246,14 @@ ser correcta, pero omiten las guardas de null y fallan el typecheck. Añade las 
 
 ### Trampas de versión (consultar también — aquí el modelo suele asumir mal)
 
-| Librería      | Versión     | Trampa                                                                                                                                                                         |
-| ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tailwindcss` | **3.4.18**  | Es **v3, no v4**: config en `tailwind.config.js` (CommonJS) + directivas `@tailwind`. **NO** `@import "tailwindcss"` ni `@theme`. Otros proyectos del propietario sí van en v4 |
-| `vitest`      | **4.1.2**   | v4: la API de mocks y la configuración de `environment` cambiaron respecto a v1/v2, que es lo que domina los ejemplos de internet                                              |
-| `zod`         | **3.25.76** | **v3.** En v4 cambian los mensajes de error personalizados, `z.ZodError` y varios helpers de `z.string()` pasan a funciones de nivel superior                                  |
-| `eslint`      | **9.39.1**  | Flat config. `pnpm run lint` es `eslint` **sin argumentos** (v9 lo permite); no hay `.eslintrc`                                                                                |
-| `next`        | **16.0.8**  | Build forzado a **webpack** por Serwist (`--webpack`). No asumas Turbopack ni propongas migrarlo                                                                               |
-| `@types/node` | **^20**     | Desalineado con `engines.node: 24.x`. Si un tipo de Node moderno no existe, es esto — no lo "arregles" con `any`                                                               |
+| Librería      | Versión     | Trampa                                                                                                                                                                                   |
+| ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tailwindcss` | **3.4.18**  | Es **v3, no v4**: config en `tailwind.config.js` (CommonJS) + directivas `@tailwind`. **NO** `@import "tailwindcss"` ni `@theme`. Otros proyectos del propietario sí van en v4           |
+| `vitest`      | **4.1.2**   | v4: la API de mocks y la configuración de `environment` cambiaron respecto a v1/v2, que es lo que domina los ejemplos de internet                                                        |
+| `zod`         | **3.25.76** | **v3.** En v4 cambian los mensajes de error personalizados, `z.ZodError` y varios helpers de `z.string()` pasan a funciones de nivel superior                                            |
+| `eslint`      | **9.39.1**  | Flat config. `pnpm run lint` es `eslint` **sin argumentos** (v9 lo permite); no hay `.eslintrc`                                                                                          |
+| `next`        | **16.5.3**  | Build forzado a **webpack** por Serwist (`--webpack`). No asumas Turbopack ni propongas migrarlo. La doc de canary anuncia que Next 17 retirará webpack: revisar antes de subir de major |
+| `@types/node` | **^20**     | Desalineado con `engines.node: 24.x`. Si un tipo de Node moderno no existe, es esto — no lo "arregles" con `any`                                                                         |
 
 ### Límites
 
@@ -285,19 +285,19 @@ pnpm run format        # prettier --write .
 pnpm run format:check  # prettier --check . (falla si algo está sin formatear)
 pnpm run test:run      # vitest en modo CI
 pnpm run test:coverage # vitest run --coverage (texto + html en coverage/)
-pnpm run build         # producción (webpack, regenera public/sw.js)
+pnpm run build         # producción (webpack, genera public/sw.js)
 ```
 
-**Línea base medida con el árbol limpio (2026-08-04, Node 24.16.0, pnpm 9.15.0):**
+**Línea base (2026-12-26, Node 24.22.3, pnpm 9.15.0; cobertura, del 2026-08-04):**
 
-| Comprobación             | Resultado                                                    |
-| ------------------------ | ------------------------------------------------------------ |
-| `pnpm run lint`          | ✅ 0 problemas                                               |
-| `pnpm run typecheck`     | ✅ 0 errores                                                 |
-| `pnpm run format:check`  | ✅ 0 archivos pendientes                                     |
-| `pnpm run test:run`      | ✅ 139 tests en 10 archivos (138 pasan + 1 `it.fails`)       |
-| `pnpm run test:coverage` | ✅ 48,3 % sentencias · 39,9 % ramas                          |
-| `pnpm run build`         | ✅ verde, 4 rutas estáticas — deja `public/sw.js` modificado |
+| Comprobación             | Resultado                                              |
+| ------------------------ | ------------------------------------------------------ |
+| `pnpm run lint`          | ✅ 0 problemas                                         |
+| `pnpm run typecheck`     | ✅ 0 errores                                           |
+| `pnpm run format:check`  | ✅ 0 archivos pendientes                               |
+| `pnpm run test:run`      | ✅ 160 tests en 12 archivos (159 pasan + 1 `it.fails`) |
+| `pnpm run test:coverage` | ✅ 48,3 % sentencias · 39,9 % ramas                    |
+| `pnpm run build`         | ✅ verde, 4 rutas estáticas + `/api/health`            |
 
 Dos avisos no bloqueantes y preexistentes: `caniuse-lite` con 8 meses de antigüedad y
 `baseline-browser-mapping` con más de dos. No los arregles dentro de otra tarea.
@@ -354,8 +354,8 @@ con pnpm 9.15** (requieren 10.16 y 10.18). No los des por activos.
   `chore(sw):`…) siguiendo el log existente. Asunto conciso + cuerpo cuando el cambio no sea trivial.
 - **Cero rastro de IA en el repo**: ni `Co-Authored-By`, ni "Generated with…", ni menciones a
   Claude/agentes en commits, código, comentarios o documentación.
-- **Un commit por unidad lógica de cambio.** No mezclar refactor con feature, ni arrastrar el
-  `public/sw.js` regenerado dentro de un commit que no va de eso.
+- **Un commit por unidad lógica de cambio.** No mezclar refactor con feature, ni commitear
+  `public/sw.js`, que es un artefacto del build.
 - **Nunca `push` sin OK explícito del propietario.** El agente commitea y lo deja dicho.
 - Nunca commitees `.next/`, `node_modules/` ni secretos.
 - Formato de Markdown: Prettier por defecto. Tablas estilo GitHub-flavored.
