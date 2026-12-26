@@ -29,6 +29,7 @@ import CityModal from "./sections/CityModal";
 import WeatherAlerts from "./sections/WeatherAlerts";
 import DataStatus from "./sections/DataStatus";
 import FavoriteCities from "./sections/FavoriteCities";
+import WeatherCharts from "./sections/WeatherCharts";
 import { WeatherSkeleton, InitialSkeleton } from "./Skeletons";
 
 // The forecast refreshes every 15 minutes and its "current" slot is itself up
@@ -220,8 +221,8 @@ export default function WeatherClient() {
             <WeatherAlerts weather={weather} tempUnit={tempUnit} />
 
             {/*
-             * Below lg: one column, ordered with `order` (now, hours, details,
-             * forecast). From lg: two real columns; the left one stays in view
+             * Below lg: one column, ordered with `order` (now, hours, charts,
+             * details, forecast). From lg: two real columns; the left one stays in view
              * while the forecast scrolls. Details holds nothing focusable, so
              * tab order matches what is seen at every width.
              */}
@@ -245,6 +246,9 @@ export default function WeatherClient() {
                     lines up with the top of the current-conditions card. */}
                 <div className="order-2 lg:-mt-6">
                   <HourlyForecast weather={weather} formatTemp={formatTemp} />
+                </div>
+                <div className="order-2">
+                  <WeatherCharts weather={weather} tempUnit={tempUnit} />
                 </div>
                 {weather.daily && (
                   <div className="order-4">

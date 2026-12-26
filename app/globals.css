@@ -25,6 +25,10 @@
   --color-sun: #e8930c;
   --color-sun-text: #8f4a00;
   --color-accent-text: #0757b5;
+  /* Series colours, checked for colour blindness and 3:1 contrast. */
+  --chart-1: #1a5ba6;
+  --chart-2: #c2570c;
+  --chart-grid: rgba(24, 24, 27, 0.12);
   --color-live: #116530;
   --color-accent-soft: rgba(9, 105, 218, 0.12);
 }
@@ -51,6 +55,10 @@
   --color-sun: #f5b73a;
   --color-sun-text: #f5b73a;
   --color-accent-text: #4cc264;
+  /* Series colours, checked for colour blindness and 3:1 contrast. */
+  --chart-1: #4a93d9;
+  --chart-2: #e76624;
+  --chart-grid: rgba(255, 255, 255, 0.12);
   --color-live: #4ade80;
   --color-accent-soft: rgba(46, 160, 67, 0.18);
 }
