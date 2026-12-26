@@ -46,6 +46,8 @@ else's property.
 - **Hourly carousel** showing 24h forecast with temps and precipitation.
 - **Clickable hourly/daily forecasts** - detailed modals with wind gusts, cloud cover, humidity, precipitation probability, sunshine hours, daylight duration, UV index, and more.
 - **WMO code mapping** for every weather condition (drizzle through thunderstorms) with color coding.
+- **Favourite cities**: star a city to switch to it in one tap and see its current temperature. Stored on the device only.
+- **Charts** of temperature, rain and wind for 24 hours or 7 days, with keyboard support and a table view.
 - **Theme toggle**: follows the system until you choose, and is applied before the first paint.
 - **Accessible**: keyboard and screen reader support, AA contrast on every weather background.
 - **Installable** on iOS, Android, and desktop as a native app.
